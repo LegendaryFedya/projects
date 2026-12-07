@@ -1,3 +1,4 @@
 # Godot editor cache and local engine binaries
 .godot/
 tools/
+*.lnk
