@@ -12,6 +12,6 @@ if not exist "%GODOT%" (
     pause
     exit /b 1
 )
-if not exist "%~dp0.godot\imported" "%GODOT%" --headless --path "%~dp0." --import
+"%GODOT%" --headless --path "%~dp0." --import
 start "" "%GODOT%" --path "%~dp0."
 endlocal

@@ -54,8 +54,10 @@ func _exit_tree() -> void:
 func play_music(track: String) -> void:
     if track == _current_track or not MUSIC.has(track):
         return
-    _current_track = track
     var stream := load(MUSIC[track]) as AudioStreamWAV
+    if stream == null:
+        return
+    _current_track = track
     _make_loop(stream)
     _music.stream = stream
     _music.play()
@@ -63,9 +65,12 @@ func play_music(track: String) -> void:
 func play_sfx(name: String) -> void:
     if not SFX.has(name):
         return
+    var stream := load(SFX[name]) as AudioStream
+    if stream == null:
+        return
     var player := _voices[_voice_index]
     _voice_index = (_voice_index + 1) % _voices.size()
-    player.stream = load(SFX[name]) as AudioStream
+    player.stream = stream
     player.play()
 
 func set_music_volume(value: float) -> void:

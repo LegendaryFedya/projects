@@ -83,7 +83,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_button")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
 text = "ИГРАТЬ"
 
-[node name="SettingsButton" type="Button" parent="Content"]
+[node name="ShopButton" type="Button" parent="Content"]
 offset_left = 140.0
 offset_top = 705.0
 offset_right = 340.0
@@ -93,13 +93,25 @@ theme_override_font_sizes/font_size = 22
 theme_override_styles/normal = SubResource("StyleBoxFlat_button")
 theme_override_styles/hover = SubResource("StyleBoxFlat_button")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
+text = "МАГАЗИН"
+
+[node name="SettingsButton" type="Button" parent="Content"]
+offset_left = 140.0
+offset_top = 790.0
+offset_right = 340.0
+offset_bottom = 862.0
+theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
 text = "НАСТРОЙКИ"
 
 [node name="BestLabel" type="Label" parent="Content"]
 offset_left = 10.0
-offset_top = 805.0
+offset_top = 885.0
 offset_right = 470.0
-offset_bottom = 845.0
+offset_bottom = 925.0
 theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 21
 text = "Лучший результат: 0 м"
@@ -107,9 +119,9 @@ horizontal_alignment = 1
 
 [node name="TotalCoinsLabel" type="Label" parent="Content"]
 offset_left = 10.0
-offset_top = 850.0
+offset_top = 930.0
 offset_right = 470.0
-offset_bottom = 885.0
+offset_bottom = 965.0
 theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
 theme_override_font_sizes/font_size = 19
 text = "Всего монеток: 0"
@@ -177,6 +189,145 @@ offset_left = 140.0
 offset_top = 760.0
 offset_right = 340.0
 offset_bottom = 832.0
+theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
+text = "НАЗАД"
+
+[node name="Shop" type="ColorRect" parent="."]
+visible = false
+z_index = 10
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.01, 0.03, 0.09, 0.985)
+
+[node name="Title" type="Label" parent="Shop"]
+offset_left = 40.0
+offset_top = 200.0
+offset_right = 440.0
+offset_bottom = 260.0
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_font_sizes/font_size = 34
+text = "МАГАЗИН"
+horizontal_alignment = 1
+
+[node name="Coins" type="Label" parent="Shop"]
+offset_left = 60.0
+offset_top = 280.0
+offset_right = 420.0
+offset_bottom = 315.0
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_font_sizes/font_size = 21
+text = "Монеты: 0"
+horizontal_alignment = 1
+
+[node name="BootsCard" type="ColorRect" parent="Shop"]
+offset_left = 30.0
+offset_top = 360.0
+offset_right = 450.0
+offset_bottom = 570.0
+color = Color(0.02, 0.09, 0.19, 0.98)
+
+[node name="BootsName" type="Label" parent="Shop"]
+offset_left = 50.0
+offset_top = 378.0
+offset_right = 430.0
+offset_bottom = 412.0
+theme_override_colors/font_color = Color(0.62, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "Boots of Swiftness"
+horizontal_alignment = 1
+
+[node name="BootsLevel" type="Label" parent="Shop"]
+offset_left = 50.0
+offset_top = 418.0
+offset_right = 430.0
+offset_bottom = 446.0
+theme_override_colors/font_color = Color(1, 0.87, 0.55, 1)
+theme_override_font_sizes/font_size = 17
+text = "Ур. 0/10"
+horizontal_alignment = 1
+
+[node name="BootsInfo" type="Label" parent="Shop"]
+offset_left = 50.0
+offset_top = 448.0
+offset_right = 430.0
+offset_bottom = 476.0
+theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "Длительность: 5 с"
+horizontal_alignment = 1
+
+[node name="BootsUpgrade" type="Button" parent="Shop"]
+offset_left = 60.0
+offset_top = 492.0
+offset_right = 420.0
+offset_bottom = 556.0
+theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
+text = "УЛУЧШИТЬ: 50"
+
+[node name="RocketCard" type="ColorRect" parent="Shop"]
+offset_left = 30.0
+offset_top = 600.0
+offset_right = 450.0
+offset_bottom = 810.0
+color = Color(0.02, 0.09, 0.19, 0.98)
+
+[node name="RocketName" type="Label" parent="Shop"]
+offset_left = 50.0
+offset_top = 618.0
+offset_right = 430.0
+offset_bottom = 652.0
+theme_override_colors/font_color = Color(0.62, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "Hextech Rocketbelt"
+horizontal_alignment = 1
+
+[node name="RocketLevel" type="Label" parent="Shop"]
+offset_left = 50.0
+offset_top = 658.0
+offset_right = 430.0
+offset_bottom = 686.0
+theme_override_colors/font_color = Color(1, 0.87, 0.55, 1)
+theme_override_font_sizes/font_size = 17
+text = "Ур. 0/10"
+horizontal_alignment = 1
+
+[node name="RocketInfo" type="Label" parent="Shop"]
+offset_left = 50.0
+offset_top = 688.0
+offset_right = 430.0
+offset_bottom = 716.0
+theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "Высота: 250"
+horizontal_alignment = 1
+
+[node name="RocketUpgrade" type="Button" parent="Shop"]
+offset_left = 60.0
+offset_top = 732.0
+offset_right = 420.0
+offset_bottom = 796.0
+theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
+text = "УЛУЧШИТЬ: 50"
+
+[node name="BackButton" type="Button" parent="Shop"]
+offset_left = 140.0
+offset_top = 1050.0
+offset_right = 340.0
+offset_bottom = 1122.0
 theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
 theme_override_font_sizes/font_size = 22
 theme_override_styles/normal = SubResource("StyleBoxFlat_button")

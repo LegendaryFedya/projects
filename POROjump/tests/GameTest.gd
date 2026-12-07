@@ -17,10 +17,16 @@ func _ready() -> void:
     call_deferred("_run")
 
 func _run() -> void:
+    var saved_best_height := GameState.best_height
+    var saved_total_coins := GameState.total_coins
     game = _new_game()
     await _frames(2)
     _check(game != null and game.poro != null, "game and poro instantiated")
     _check(game.platform_layer.get_child_count() > 0, "platforms generated at start")
+
+    # Music resources load and start.
+    Audio.play_music("menu")
+    _check(Audio._music.playing and Audio._music.stream != null, "music loads and starts")
 
     # Automatic jump after landing on top.
     var poro := game.poro
@@ -103,7 +109,7 @@ func _run() -> void:
     await _frames(2)
     _check(game.poro.global_position.x < 20.0, "wrap from right edge to left")
 
-    # Rocketbelt launches Poro upward by two game screens.
+    # Rocketbelt is weak by default but grants 3 seconds of invincibility.
     game = _new_game()
     await _frames(2)
     _clear_layer(game.item_layer)
@@ -111,8 +117,8 @@ func _run() -> void:
     game.poro.velocity = Vector2.ZERO
     game._spawn_item(game.poro.global_position, Item.Type.ROCKETBELT)
     await _frames(2)
-    _check(game.poro.velocity.y < -2000.0, "rocketbelt launches Poro two screens up")
-    _check(game.poro.invincible_time_left > 4.0, "rocketbelt grants invincibility")
+    _check(game.poro.velocity.y < -600.0, "rocketbelt launches Poro up")
+    _check(game.poro.invincible_time_left > 2.5, "rocketbelt grants 3 seconds of invincibility")
     game._on_enemy_hit()
     await _frames(2)
     _check(not game.game_ended, "invincibility blocks enemy damage")
@@ -130,13 +136,34 @@ func _run() -> void:
     await _frames(2)
     _check(GameState.total_coins == coins_before_item + 2, "doubled coin value applied")
 
-    # Boots doubles jump height and lasts 20 seconds.
+    # Boots doubles jump height for 5 seconds at level 0.
     game = _new_game()
     await _frames(2)
     _clear_layer(game.item_layer)
     game._spawn_item(game.poro.global_position, Item.Type.BOOTS)
     await _frames(2)
-    _check(game.poro.jump_multiplier == 2.0 and game.boots_time_left > 15.0, "boots double jump height for 20 seconds")
+    _check(game.poro.jump_multiplier == 2.0 and game.boots_time_left > 4.5 and game.boots_time_left <= 5.0, "boots double jump height for 5 seconds")
+
+    # Shop upgrades: costs, effects and purchase.
+    var saved_boots := GameState.upgrade_level("boots")
+    var saved_rocket := GameState.upgrade_level("rocketbelt")
+    var saved_coins := GameState.total_coins
+    GameState.upgrades["boots"] = 0
+    GameState.upgrades["rocketbelt"] = 0
+    _check(GameState.upgrade_cost("boots") == 50, "first upgrade costs 50")
+    GameState.upgrades["boots"] = 2
+    _check(GameState.upgrade_cost("boots") == 150, "each level adds 50 to the cost")
+    _check(GameState.boots_seconds() == 7.0, "each boots level adds 1 second")
+    GameState.upgrades["rocketbelt"] = 10
+    _check(is_equal_approx(GameState.rocketbelt_height(), 2042.0), "each rocketbelt level adds 7% height")
+    GameState.total_coins = 1000
+    GameState.upgrades["boots"] = 0
+    var bought := GameState.buy_upgrade("boots")
+    _check(bought and GameState.upgrade_level("boots") == 1 and GameState.total_coins == 950, "buying an upgrade spends coins")
+    GameState.upgrades["boots"] = saved_boots
+    GameState.upgrades["rocketbelt"] = saved_rocket
+    GameState.total_coins = saved_coins
+    GameState.save_progress()
 
     # Play button starts the game.
     var menu_main := (preload("res://scenes/main/Main.tscn") as PackedScene).instantiate() as Main
@@ -159,7 +186,7 @@ func _run() -> void:
     _clear_layer(game.enemy_layer)
     var stomp_enemy := ENEMY_SCENE.instantiate() as Enemy
     game.enemy_layer.add_child(stomp_enemy)
-    stomp_enemy.enemy_type = Enemy.Type.KRAG
+    stomp_enemy.enemy_type = Enemy.Type.GROMP
     stomp_enemy.hit_enemy.connect(game._on_enemy_hit)
     stomp_enemy.setup(view_width / 2.0, 600.0, 0.0)
     poro = game.poro
@@ -173,6 +200,22 @@ func _run() -> void:
             break
     _check(enemy_bounced and not game.game_ended, "stomping an enemy bounces Poro")
     _check(is_instance_valid(stomp_enemy) and stomp_enemy.dying, "enemy plays death animation")
+
+    # Krag kills on any contact, stomping included.
+    game = _new_game()
+    await _frames(2)
+    _clear_layer(game.platform_layer)
+    _clear_layer(game.enemy_layer)
+    var krag_enemy := ENEMY_SCENE.instantiate() as Enemy
+    game.enemy_layer.add_child(krag_enemy)
+    krag_enemy.enemy_type = Enemy.Type.KRAG
+    krag_enemy.hit_enemy.connect(game._on_enemy_hit)
+    krag_enemy.setup(view_width / 2.0, 600.0, 0.0)
+    poro = game.poro
+    poro.global_position = Vector2(view_width / 2.0, 540.0)
+    poro.velocity = Vector2(0.0, 500.0)
+    await _frames(8)
+    _check(poro.dead and game.game_ended, "krag kills Poro even from above")
 
     # Side contact is lethal: Poro dies like Mario and the overlay waits for the fall.
     game = _new_game()
@@ -330,6 +373,9 @@ func _run() -> void:
     moving.free()
     remove_child(game)
     game.free()
+    GameState.best_height = saved_best_height
+    GameState.total_coins = saved_total_coins
+    GameState.save_progress()
     Audio.stop_music()
     await _frames(3)
     get_tree().quit(1 if failures.size() > 0 else 0)

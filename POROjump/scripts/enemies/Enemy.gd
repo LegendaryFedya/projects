@@ -68,6 +68,10 @@ func _patrol(delta: float) -> void:
 func _on_body_entered(body: Node2D) -> void:
     if dying or not body.is_in_group("poro"):
         return
+    # Krag kills on any contact, stomping included.
+    if enemy_type == Type.KRAG:
+        hit_enemy.emit()
+        return
     var poro := body as Poro
     if poro != null and poro.velocity.y > 100.0 and poro.global_position.y < global_position.y - 18.0:
         poro.bounce_from_enemy()
