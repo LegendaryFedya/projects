@@ -15,7 +15,6 @@ const PAUSE_SCENE := preload("res://scenes/ui/Pause.tscn")
 var current_game: Game = null
 var pause_overlay: Pause = null
 var esc_held: bool = false
-var enter_held: bool = false
 
 func _ready() -> void:
     # Main stays ALWAYS for input polling; the actual game must be pausable.
@@ -29,14 +28,6 @@ func _process(_delta: float) -> void:
     if down and not esc_held:
         _toggle_pause()
     esc_held = down
-
-    # Enter / Space starts from the menu without relying on Control input.
-    var enter_down := (Input.is_key_pressed(KEY_ENTER)
-        or Input.is_key_pressed(KEY_KP_ENTER)
-        or Input.is_key_pressed(KEY_SPACE))
-    if enter_down and not enter_held and current_game == null and pause_overlay == null:
-        start_game()
-    enter_held = enter_down
 
 func _toggle_pause() -> void:
     if current_game == null or current_game.game_ended:
@@ -73,6 +64,7 @@ func _clear() -> void:
 
 func show_menu() -> void:
     _clear()
+    Audio.play_music("menu")
     var menu := MENU_SCENE.instantiate() as MainMenu
     menu.play_pressed.connect(start_game)
     ui_layer.add_child(menu)
@@ -81,6 +73,7 @@ func start_game() -> void:
     if current_game != null and not current_game.game_ended:
         return
     _clear()
+    Audio.play_music("game")
     current_game = GAME_SCENE.instantiate() as Game
     game_container.add_child(current_game)
     current_game.game_over.connect(_on_game_over)

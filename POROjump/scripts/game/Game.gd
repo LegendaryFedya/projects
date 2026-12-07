@@ -30,6 +30,7 @@ const MAX_ITEMS := 5
 const MAX_ENEMIES := 8
 const CULL_DURATION := 40.0
 const BOOTS_DURATION := 20.0
+const ROCKETBELT_INVINCIBLE := 5.0
 
 @onready var camera: Camera2D = $Camera2D
 @onready var hud: HUD = $HUD
@@ -104,7 +105,7 @@ func _tick_buffs(delta: float) -> void:
         boots_time_left = maxf(0.0, boots_time_left - delta)
         if boots_time_left == 0.0:
             poro.jump_multiplier = 1.0
-    hud.update_buffs(cull_time_left, boots_time_left)
+    hud.update_buffs(cull_time_left, boots_time_left, poro.invincible_time_left)
 
 func _spawn_ground() -> void:
     var ground := GROUND_SCENE.instantiate() as Platform
@@ -235,15 +236,18 @@ func _on_poro_landed(_platform: Node) -> void:
     pass
 
 func _on_coin_collected(_coin: Coin) -> void:
+    Audio.play_sfx("coin")
     coins_this_run += 1
     hud.update_coins(coins_this_run)
     GameState.add_coins(coin_multiplier)
     hud.update_total_coins(GameState.total_coins)
 
 func _on_item_collected(item_type: int) -> void:
+    Audio.play_sfx("powerup")
     match item_type:
         Item.Type.ROCKETBELT:
             poro.launch_up(2.0 * VIEW_H)
+            poro.set_invincible(ROCKETBELT_INVINCIBLE)
         Item.Type.CULL:
             coin_multiplier = 2
             cull_time_left = CULL_DURATION
@@ -253,8 +257,9 @@ func _on_item_collected(item_type: int) -> void:
     hud.update_buffs(cull_time_left, boots_time_left)
 
 func _on_enemy_hit() -> void:
-    if game_ended:
+    if game_ended or poro.invincible_time_left > 0.0:
         return
+    Audio.play_sfx("death")
     poro.die()
     _end_game(1.2)
 

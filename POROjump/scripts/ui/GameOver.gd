@@ -9,6 +9,7 @@ signal menu_pressed()
 @onready var best_label: Label = $Panel/BestLabel
 
 func _ready() -> void:
+    Audio.play_sfx("gameover")
     var size: Vector2 = $Panel.get_viewport_rect().size
     # The card is 440x500 with its centre at (240, 250) in Panel coordinates.
     $Panel.position = Vector2(size.x / 2.0 - 240.0, size.y / 2.0 - 250.0)
@@ -21,7 +22,9 @@ func setup(stats: Dictionary) -> void:
     best_label.text = "Рекорд: %d м" % int(stats.get("best", 0))
 
 func _on_retry_pressed() -> void:
+    Audio.play_sfx("click")
     retry_pressed.emit()
 
 func _on_menu_pressed() -> void:
+    Audio.play_sfx("click")
     menu_pressed.emit()

@@ -11,7 +11,9 @@ func _ready() -> void:
     $Panel/MenuButton.pressed.connect(_on_menu_pressed)
 
 func _on_resume_pressed() -> void:
+    Audio.play_sfx("click")
     resume_pressed.emit()
 
 func _on_menu_pressed() -> void:
+    Audio.play_sfx("click")
     menu_pressed.emit()

@@ -6,6 +6,7 @@ config/icon="res://assets/ui/lol_icon.png"
 
 [autoload]
 GameState="*res://scripts/core/GameState.gd"
+Audio="*res://scripts/core/Audio.gd"
 
 [display]
 window/size/viewport_width=480

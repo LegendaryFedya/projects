@@ -77,6 +77,7 @@ func _on_body_entered(body: Node2D) -> void:
         hit_enemy.emit()
 
 func _die() -> void:
+    Audio.play_sfx("stomp")
     dying = true
     set_deferred("monitoring", false)
     var tween := create_tween()

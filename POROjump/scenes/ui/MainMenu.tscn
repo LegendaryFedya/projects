@@ -83,11 +83,23 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_button")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
 text = "ИГРАТЬ"
 
+[node name="SettingsButton" type="Button" parent="Content"]
+offset_left = 140.0
+offset_top = 705.0
+offset_right = 340.0
+offset_bottom = 777.0
+theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
+text = "НАСТРОЙКИ"
+
 [node name="BestLabel" type="Label" parent="Content"]
 offset_left = 10.0
-offset_top = 750.0
+offset_top = 805.0
 offset_right = 470.0
-offset_bottom = 790.0
+offset_bottom = 845.0
 theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 21
 text = "Лучший результат: 0 м"
@@ -95,13 +107,82 @@ horizontal_alignment = 1
 
 [node name="TotalCoinsLabel" type="Label" parent="Content"]
 offset_left = 10.0
-offset_top = 795.0
+offset_top = 850.0
 offset_right = 470.0
-offset_bottom = 830.0
+offset_bottom = 885.0
 theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
 theme_override_font_sizes/font_size = 19
 text = "Всего монеток: 0"
 horizontal_alignment = 1
+
+[node name="Settings" type="ColorRect" parent="."]
+visible = false
+z_index = 10
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.01, 0.03, 0.09, 0.985)
+
+[node name="Title" type="Label" parent="Settings"]
+offset_left = 40.0
+offset_top = 300.0
+offset_right = 440.0
+offset_bottom = 360.0
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_font_sizes/font_size = 34
+text = "НАСТРОЙКИ"
+horizontal_alignment = 1
+
+[node name="MusicLabel" type="Label" parent="Settings"]
+offset_left = 60.0
+offset_top = 420.0
+offset_right = 420.0
+offset_bottom = 455.0
+theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "Музыка: 45%"
+
+[node name="MusicSlider" type="HSlider" parent="Settings"]
+offset_left = 60.0
+offset_top = 465.0
+offset_right = 420.0
+offset_bottom = 505.0
+min_value = 0.0
+max_value = 1.0
+step = 0.05
+value = 0.45
+
+[node name="SfxLabel" type="Label" parent="Settings"]
+offset_left = 60.0
+offset_top = 560.0
+offset_right = 420.0
+offset_bottom = 595.0
+theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "Звуки: 80%"
+
+[node name="SfxSlider" type="HSlider" parent="Settings"]
+offset_left = 60.0
+offset_top = 605.0
+offset_right = 420.0
+offset_bottom = 645.0
+min_value = 0.0
+max_value = 1.0
+step = 0.05
+value = 0.8
+
+[node name="BackButton" type="Button" parent="Settings"]
+offset_left = 140.0
+offset_top = 760.0
+offset_right = 340.0
+offset_bottom = 832.0
+theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
+text = "НАЗАД"
 
 [node name="HintLabel" type="Label" parent="Content"]
 offset_left = 10.0

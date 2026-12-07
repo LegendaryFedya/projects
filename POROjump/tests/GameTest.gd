@@ -112,6 +112,10 @@ func _run() -> void:
     game._spawn_item(game.poro.global_position, Item.Type.ROCKETBELT)
     await _frames(2)
     _check(game.poro.velocity.y < -2000.0, "rocketbelt launches Poro two screens up")
+    _check(game.poro.invincible_time_left > 4.0, "rocketbelt grants invincibility")
+    game._on_enemy_hit()
+    await _frames(2)
+    _check(not game.game_ended, "invincibility blocks enemy damage")
 
     # Cull doubles collected coins and lasts 40 seconds.
     game = _new_game()
@@ -326,6 +330,8 @@ func _run() -> void:
     moving.free()
     remove_child(game)
     game.free()
+    Audio.stop_music()
+    await _frames(3)
     get_tree().quit(1 if failures.size() > 0 else 0)
 
 func _new_game() -> Game:

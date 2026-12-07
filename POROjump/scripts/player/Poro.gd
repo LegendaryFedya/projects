@@ -20,6 +20,7 @@ const WRAP_MARGIN := 32.0
 
 var control_enabled: bool = true
 var dead: bool = false
+var invincible_time_left: float = 0.0
 var was_on_floor: bool = false
 var jump_multiplier: float = 1.0
 var jump_tween: Tween = null
@@ -29,6 +30,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
     velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
+    _tick_invincible(delta)
     if dead:
         move_and_slide()
         sprite.rotation += 9.0 * delta
@@ -58,6 +60,7 @@ func _physics_process(delta: float) -> void:
     _update_facing()
 
 func _jump_from_landing() -> void:
+    Audio.play_sfx("jump")
     velocity.y = -JUMP_SPEED * jump_multiplier
     var platform: Node = null
     for i in get_slide_collision_count():
@@ -93,9 +96,23 @@ func bounce_from_enemy() -> void:
 
 ## Rocketbelt: launch Poro upward by the given distance in pixels.
 func launch_up(distance: float) -> void:
+    Audio.play_sfx("rocket")
     velocity.y = -sqrt(2.0 * GRAVITY * distance)
     was_on_floor = false
     _play_jump_effect()
+
+## Rocketbelt also makes Poro briefly invincible.
+func set_invincible(seconds: float) -> void:
+    invincible_time_left = maxf(invincible_time_left, seconds)
+
+func _tick_invincible(delta: float) -> void:
+    if invincible_time_left <= 0.0:
+        return
+    invincible_time_left = maxf(0.0, invincible_time_left - delta)
+    if invincible_time_left <= 0.0:
+        sprite.modulate.a = 1.0
+    else:
+        sprite.modulate.a = 0.5 if fmod(invincible_time_left, 0.2) < 0.1 else 1.0
 
 func _play_jump_effect() -> void:
     if jump_tween != null and jump_tween.is_valid():
