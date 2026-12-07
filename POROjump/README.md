@@ -4,13 +4,10 @@
 
 ## Запуск
 
-Самый быстрый способ: положите Godot 4.4.1 в `tools/` (как `godot.exe` или `Godot*.exe`),
-создайте ярлык скриптом `create_shortcut.ps1` и запускайте игру ярлыком **PORO JUMP** —
-консоль не появляется, а ассеты импортируются автоматически при первом запуске.
-
-Вручную (с консолью):
-`powershell -ExecutionPolicy Bypass -File .\create_shortcut.ps1`,
-затем `powershell -ExecutionPolicy Bypass -File .\run_game.ps1`.
+Самый быстрый способ: положите Godot 4.4.1 в `tools/` (как `godot.exe` или `Godot*.exe`)
+и запустите `run_game.bat` — при первом запуске он импортирует ассеты и откроет игру.
+`create_shortcut.bat` создаст рядом с `project.godot` ярлык **PORO JUMP**; окно консоли
+закрывается сразу после старта игры.
 
 Или вручную: откройте `project.godot` в Godot 4.x и нажмите F5 («Запустить проект»).
 
