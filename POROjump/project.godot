@@ -1,0 +1,22 @@
+[application]
+config/name="PORO JUMP"
+run/main_scene="res://scenes/main/Main.tscn"
+config/features=PackedStringArray("4.4")
+config/icon="res://assets/ui/lol_icon.png"
+
+[autoload]
+GameState="*res://scripts/core/GameState.gd"
+
+[display]
+window/size/viewport_width=480
+window/size/viewport_height=1280
+window/size/window_width_override=480
+window/size/window_height_override=1280
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[physics]
+common/physics_ticks_per_second=60
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

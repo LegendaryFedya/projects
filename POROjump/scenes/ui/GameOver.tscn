@@ -1,0 +1,106 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/GameOver.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button"]
+bg_color = Color(0.02, 0.13, 0.22, 0.96)
+border_color = Color(0.78, 0.65, 0.38, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="GameOver" type="CanvasLayer"]
+script = ExtResource("1_script")
+layer = 10
+
+[node name="Dim" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.01, 0.03, 0.09, 0.82)
+
+[node name="Panel" type="Node2D" parent="."]
+position = Vector2(0, 330)
+
+[node name="Card" type="ColorRect" parent="Panel"]
+offset_left = 20.0
+offset_top = 0.0
+offset_right = 460.0
+offset_bottom = 500.0
+color = Color(0.02, 0.09, 0.19, 0.98)
+
+[node name="GoldLine" type="ColorRect" parent="Panel"]
+offset_left = 20.0
+offset_right = 460.0
+offset_bottom = 4.0
+color = Color(0.78, 0.65, 0.38, 1)
+
+[node name="Title" type="Label" parent="Panel"]
+offset_left = 20.0
+offset_top = 30.0
+offset_right = 460.0
+offset_bottom = 90.0
+theme_override_colors/font_color = Color(1, 0.62, 0.5, 1)
+theme_override_font_sizes/font_size = 32
+text = "ИГРА ОКОНЧЕНА"
+horizontal_alignment = 1
+
+[node name="HeightLabel" type="Label" parent="Panel"]
+offset_left = 40.0
+offset_top = 120.0
+offset_right = 440.0
+offset_bottom = 165.0
+theme_override_colors/font_color = Color(1, 0.87, 0.55, 1)
+theme_override_font_sizes/font_size = 26
+text = "Высота: 0 м"
+horizontal_alignment = 1
+
+[node name="CoinsLabel" type="Label" parent="Panel"]
+offset_left = 40.0
+offset_top = 175.0
+offset_right = 440.0
+offset_bottom = 215.0
+theme_override_colors/font_color = Color(1, 0.87, 0.55, 1)
+theme_override_font_sizes/font_size = 22
+text = "Собрано монеток: 0"
+horizontal_alignment = 1
+
+[node name="BestLabel" type="Label" parent="Panel"]
+offset_left = 40.0
+offset_top = 225.0
+offset_right = 440.0
+offset_bottom = 260.0
+theme_override_colors/font_color = Color(0.62, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 19
+text = "Рекорд: 0 м"
+horizontal_alignment = 1
+
+[node name="RetryButton" type="Button" parent="Panel"]
+offset_left = 40.0
+offset_top = 310.0
+offset_right = 440.0
+offset_bottom = 380.0
+theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
+theme_override_font_sizes/font_size = 25
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
+text = "ЕЩЁ РАЗ"
+
+[node name="MenuButton" type="Button" parent="Panel"]
+offset_left = 40.0
+offset_top = 400.0
+offset_right = 440.0
+offset_bottom = 470.0
+theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
+theme_override_font_sizes/font_size = 23
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
+text = "В МЕНЮ"

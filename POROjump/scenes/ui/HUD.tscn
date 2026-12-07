@@ -1,0 +1,77 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/HUD.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/coin.png" id="2_coin"]
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_script")
+layer = 5
+
+[node name="TopBar" type="ColorRect" parent="."]
+anchor_right = 1.0
+offset_right = 0.0
+offset_bottom = 92.0
+color = Color(0.016, 0.055, 0.13, 1)
+
+[node name="GoldLine" type="ColorRect" parent="TopBar"]
+anchor_right = 1.0
+offset_top = 90.0
+offset_right = 0.0
+offset_bottom = 92.0
+color = Color(0.78, 0.65, 0.38, 1)
+
+[node name="HeightLabel" type="Label" parent="TopBar"]
+offset_left = 12.0
+offset_top = 8.0
+offset_right = 250.0
+offset_bottom = 44.0
+theme_override_colors/font_color = Color(1, 0.87, 0.55, 1)
+theme_override_font_sizes/font_size = 22
+text = "Высота: 0 м"
+
+[node name="BestLabel" type="Label" parent="TopBar"]
+offset_left = 12.0
+offset_top = 50.0
+offset_right = 250.0
+offset_bottom = 80.0
+theme_override_colors/font_color = Color(0.55, 0.85, 0.98, 1)
+theme_override_font_sizes/font_size = 17
+text = "Рекорд: 0 м"
+
+[node name="CoinIcon" type="Sprite2D" parent="TopBar"]
+texture = ExtResource("2_coin")
+position = Vector2(295, 30)
+scale = Vector2(0.11, 0.11)
+
+[node name="CoinsLabel" type="Label" parent="TopBar"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -170.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 44.0
+theme_override_colors/font_color = Color(1, 0.87, 0.55, 1)
+theme_override_font_sizes/font_size = 21
+text = "Монеты: 0"
+
+[node name="TotalLabel" type="Label" parent="TopBar"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -170.0
+offset_top = 50.0
+offset_right = -8.0
+offset_bottom = 78.0
+theme_override_colors/font_color = Color(0.78, 0.86, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "Всего: 0"
+
+[node name="BuffLabel" type="Label" parent="."]
+anchor_right = 1.0
+offset_left = 0.0
+offset_top = 96.0
+offset_right = 0.0
+offset_bottom = 124.0
+theme_override_colors/font_color = Color(1, 0.85, 0.45, 1)
+theme_override_font_sizes/font_size = 16
+text = ""
+horizontal_alignment = 1

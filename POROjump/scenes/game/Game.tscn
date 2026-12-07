@@ -1,0 +1,74 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/game/Game.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="2_hud"]
+[ext_resource type="Texture2D" path="res://assets/background/cloud.svg" id="3_cloud"]
+[ext_resource type="Texture2D" path="res://assets/background/map.png" id="4_map"]
+
+[sub_resource type="Gradient" id="Gradient_sky"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0.02, 0.09, 0.2, 1, 0.03, 0.32, 0.4, 1, 0.01, 0.05, 0.16, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_sky"]
+gradient = SubResource("Gradient_sky")
+width = 8
+height = 512
+fill_to = Vector2(0, 1)
+
+[node name="Game" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Background" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Sky" type="TextureRect" parent="Background"]
+texture = SubResource("GradientTexture2D_sky")
+stretch_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+
+[node name="RiftOverlay" type="TextureRect" parent="Background"]
+texture = ExtResource("4_map")
+stretch_mode = 7
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+modulate = Color(0.45, 0.85, 0.95, 0.14)
+
+[node name="Cloud1" type="Sprite2D" parent="Background"]
+texture = ExtResource("3_cloud")
+position = Vector2(130, 210)
+modulate = Color(0.6, 0.85, 1, 0.35)
+
+[node name="Cloud2" type="Sprite2D" parent="Background"]
+texture = ExtResource("3_cloud")
+position = Vector2(560, 520)
+scale = Vector2(0.75, 0.75)
+modulate = Color(0.6, 0.85, 1, 0.35)
+
+[node name="Cloud3" type="Sprite2D" parent="Background"]
+texture = ExtResource("3_cloud")
+position = Vector2(300, 940)
+scale = Vector2(0.6, 0.6)
+modulate = Color(0.6, 0.85, 1, 0.35)
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="Player" type="Node2D" parent="World"]
+
+[node name="Platforms" type="Node2D" parent="World"]
+
+[node name="Coins" type="Node2D" parent="World"]
+
+[node name="Items" type="Node2D" parent="World"]
+
+[node name="Enemies" type="Node2D" parent="World"]
+
+[node name="Camera2D" type="Camera2D" parent="."]
+enabled = true
+position = Vector2(360, 640)
+
+[node name="HUD" parent="." instance=ExtResource("2_hud")]

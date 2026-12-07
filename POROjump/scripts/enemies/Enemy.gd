@@ -1,0 +1,85 @@
+extends Area2D
+class_name Enemy
+
+## Enemy with three behaviours. Landing on the head kills it and bounces Poro;
+## touching it from the side or below ends the game.
+
+enum Type { RAPTOR, KRAG, GROMP }
+
+signal hit_enemy()
+signal defeated(enemy_type: int)
+
+const TEXTURES := {
+    Type.RAPTOR: preload("res://enemis/raptor.png"),
+    Type.KRAG: preload("res://enemis/Krag.png"),
+    Type.GROMP: preload("res://enemis/gromp.png"),
+}
+
+@export var enemy_type: Type = Type.KRAG
+@export var speed: float = 90.0
+
+@onready var sprite: Sprite2D = $Sprite2D
+
+var left_bound: float = 40.0
+var right_bound: float = 440.0
+var origin: Vector2 = Vector2.ZERO
+var direction: float = 1.0
+var elapsed: float = 0.0
+var dying: bool = false
+
+func _ready() -> void:
+    sprite.texture = TEXTURES[enemy_type]
+    body_entered.connect(_on_body_entered)
+
+## center_x/y: spawn point. patrol_range: half-width of the patrol zone.
+## 0 range means the enemy stands still (Krag).
+func setup(center_x: float, y: float, patrol_range: float) -> void:
+    global_position = Vector2(center_x, y)
+    origin = global_position
+    left_bound = clampf(center_x - patrol_range, 40.0, get_viewport_rect().size.x - 40.0)
+    right_bound = clampf(center_x + patrol_range, 40.0, get_viewport_rect().size.x - 40.0)
+    direction = 1.0 if randf() > 0.5 else -1.0
+
+func _physics_process(delta: float) -> void:
+    if dying:
+        return
+    elapsed += delta
+    if enemy_type == Type.RAPTOR:
+        _patrol(delta)
+        # Simple flap: small bob and tilt, plus look toward the flight direction.
+        sprite.scale.x = 0.09 if direction > 0.0 else -0.09
+        sprite.position.y = sin(elapsed * 8.0) * 4.0
+        sprite.rotation = sin(elapsed * 8.0) * 0.08
+    elif enemy_type == Type.GROMP:
+        _patrol(delta)
+        sprite.scale.x = 0.09 if direction > 0.0 else -0.09
+
+func _patrol(delta: float) -> void:
+    if left_bound >= right_bound:
+        return
+    global_position.x += direction * speed * delta
+    if global_position.x >= right_bound:
+        global_position.x = right_bound
+        direction = -1.0
+    elif global_position.x <= left_bound:
+        global_position.x = left_bound
+        direction = 1.0
+
+func _on_body_entered(body: Node2D) -> void:
+    if dying or not body.is_in_group("poro"):
+        return
+    var poro := body as Poro
+    if poro != null and poro.velocity.y > 100.0 and poro.global_position.y < global_position.y - 18.0:
+        poro.bounce_from_enemy()
+        defeated.emit(enemy_type)
+        _die()
+    else:
+        hit_enemy.emit()
+
+func _die() -> void:
+    dying = true
+    set_deferred("monitoring", false)
+    var tween := create_tween()
+    tween.tween_property(sprite, "scale", Vector2(0.14, 0.04), 0.14)
+    tween.tween_property(self, "modulate:a", 0.0, 0.14)
+    tween.tween_callback(queue_free)

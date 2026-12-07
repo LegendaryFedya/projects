@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/platform/Platform.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/platforms/moving.svg" id="2_texture"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
+size = Vector2(112, 22)
+
+[node name="MovingPlatform" type="AnimatableBody2D"]
+script = ExtResource("1_script")
+platform_type = 1
+move_speed = 95.0
+move_range = 150.0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_texture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true

@@ -1,0 +1,101 @@
+extends CharacterBody2D
+class_name Poro
+
+## Poro: automatic jump on landing, horizontal A/D or arrow movement,
+## wraps around the screen edges. Enemies can be stomped like platforms.
+
+signal landed(platform: Node)
+
+const GRAVITY := 2200.0
+const JUMP_SPEED := 1050.0
+const MOVE_SPEED := 430.0
+const GROUND_ACCEL := 2600.0
+const AIR_ACCEL := 1800.0
+const FRICTION := 3000.0
+const MAX_FALL_SPEED := 1400.0
+const WRAP_MARGIN := 32.0
+
+@onready var visual: Node2D = $Visual
+@onready var sprite: Sprite2D = $Visual/Sprite2D
+
+var control_enabled: bool = true
+var was_on_floor: bool = false
+var jump_multiplier: float = 1.0
+var jump_tween: Tween = null
+
+func _ready() -> void:
+    add_to_group("poro")
+
+func _physics_process(delta: float) -> void:
+    velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
+
+    var direction := 0.0
+    if control_enabled:
+        if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+            direction -= 1.0
+        if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+            direction += 1.0
+
+    if direction != 0.0:
+        var accel := GROUND_ACCEL if is_on_floor() else AIR_ACCEL
+        velocity.x = move_toward(velocity.x, direction * MOVE_SPEED, accel * delta)
+    else:
+        velocity.x = move_toward(velocity.x, 0.0, FRICTION * delta)
+
+    move_and_slide()
+
+    var on_floor_now := is_on_floor()
+    if on_floor_now and not was_on_floor and velocity.y >= 0.0:
+        _jump_from_landing()
+    was_on_floor = on_floor_now
+
+    _wrap_screen()
+    _update_facing()
+
+func _jump_from_landing() -> void:
+    velocity.y = -JUMP_SPEED * jump_multiplier
+    var platform: Node = null
+    for i in get_slide_collision_count():
+        var collision := get_slide_collision(i)
+        if collision.get_normal().y < -0.5:
+            var collider := collision.get_collider()
+            if collider is Node:
+                platform = collider
+                if collider.has_method("on_landed"):
+                    collider.on_landed(self)
+            break
+    _play_jump_effect()
+    landed.emit(platform)
+
+## Called by enemies when Poro lands on their head.
+func bounce_from_enemy() -> void:
+    velocity.y = -JUMP_SPEED * jump_multiplier
+    was_on_floor = false
+    _play_jump_effect()
+
+## Rocketbelt: launch Poro upward by the given distance in pixels.
+func launch_up(distance: float) -> void:
+    velocity.y = -sqrt(2.0 * GRAVITY * distance)
+    was_on_floor = false
+    _play_jump_effect()
+
+func _play_jump_effect() -> void:
+    if jump_tween != null and jump_tween.is_valid():
+        jump_tween.kill()
+    visual.scale = Vector2(1.22, 0.78)
+    jump_tween = create_tween()
+    jump_tween.tween_property(visual, "scale", Vector2(1.0, 1.0), 0.18)
+    jump_tween.set_ease(Tween.EASE_OUT)
+    jump_tween.set_trans(Tween.TRANS_ELASTIC)
+
+func _wrap_screen() -> void:
+    var width := get_viewport_rect().size.x
+    if global_position.x < -WRAP_MARGIN:
+        global_position.x = width + WRAP_MARGIN
+    elif global_position.x > width + WRAP_MARGIN:
+        global_position.x = -WRAP_MARGIN
+
+func _update_facing() -> void:
+    if absf(velocity.x) > 20.0:
+        # The Poro art faces left by default, so moving right flips it.
+        sprite.scale.x = absf(sprite.scale.x) * (1.0 if velocity.x < 0.0 else -1.0)
