@@ -84,9 +84,10 @@ func _physics_process(delta: float) -> void:
 
     # Camera only ever moves up (smaller y on screen).
     # Delta-based smoothing keeps the same feel even when frames are slow.
-    var target_y := minf(camera.position.y, poro.global_position.y - CAMERA_FOLLOW_OFFSET)
-    var follow := 1.0 - exp(-8.0 * delta)
-    camera.position.y = minf(camera.position.y, lerpf(camera.position.y, target_y, follow))
+    if not game_ended:
+        var target_y := minf(camera.position.y, poro.global_position.y - CAMERA_FOLLOW_OFFSET)
+        var follow := 1.0 - exp(-8.0 * delta)
+        camera.position.y = minf(camera.position.y, lerpf(camera.position.y, target_y, follow))
 
     _generate_ahead()
     _cleanup_below()
@@ -143,7 +144,7 @@ func _spawn_row(y: float) -> void:
     platform.global_position = Vector2(x, y)
     platform_layer.add_child(platform)
 
-    if spawn_count > 2 and randf() < 0.03:
+    if spawn_count > 2 and randf() < 0.06:
         _spawn_item(Vector2(x, y - 34.0))
 
     _spawn_enemies(x, y, type)
@@ -204,7 +205,7 @@ func _spawn_enemies(x: float, y: float, platform_type: int) -> void:
     if enemy_type == Enemy.Type.RAPTOR:
         enemy.setup(view_w / 2.0, y - randf_range(60.0, 120.0), view_w / 2.0 - 40.0)
     elif enemy_type == Enemy.Type.KRAG:
-        var spot := [-42.0, 0.0, 42.0].pick_random()
+        var spot: float = [-42.0, 0.0, 42.0].pick_random()
         enemy.setup(clampf(x + spot, 50.0, view_w - 50.0), y - 31.0, 0.0)
     else:
         enemy.setup(x, y - 31.0, 42.0)
@@ -252,9 +253,12 @@ func _on_item_collected(item_type: int) -> void:
     hud.update_buffs(cull_time_left, boots_time_left)
 
 func _on_enemy_hit() -> void:
-    _end_game()
+    if game_ended:
+        return
+    poro.die()
+    _end_game(1.2)
 
-func _end_game() -> void:
+func _end_game(delay: float = 0.0) -> void:
     if game_ended:
         return
     game_ended = true
@@ -262,8 +266,13 @@ func _end_game() -> void:
         poro.control_enabled = false
     GameState.report_height(height_m)
     hud.update_best(GameState.best_height)
-    game_over.emit({
+    var stats := {
         "height": height_m,
         "coins": coins_this_run,
         "best": GameState.best_height,
-    })
+    }
+    # Wait for Poro's death fall so the overlay does not cover it.
+    if delay > 0.0:
+        get_tree().create_timer(delay).timeout.connect(func() -> void: game_over.emit(stats))
+    else:
+        game_over.emit(stats)

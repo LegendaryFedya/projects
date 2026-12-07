@@ -19,6 +19,7 @@ const WRAP_MARGIN := 32.0
 @onready var sprite: Sprite2D = $Visual/Sprite2D
 
 var control_enabled: bool = true
+var dead: bool = false
 var was_on_floor: bool = false
 var jump_multiplier: float = 1.0
 var jump_tween: Tween = null
@@ -28,6 +29,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
     velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
+    if dead:
+        move_and_slide()
+        sprite.rotation += 9.0 * delta
+        return
 
     var direction := 0.0
     if control_enabled:
@@ -66,6 +71,19 @@ func _jump_from_landing() -> void:
             break
     _play_jump_effect()
     landed.emit(platform)
+
+## Side hit: fly down like Mario, falling through everything.
+func die() -> void:
+    if dead:
+        return
+    dead = true
+    control_enabled = false
+    velocity = Vector2(0.0, -700.0)
+    collision_layer = 0
+    collision_mask = 0
+    if jump_tween != null and jump_tween.is_valid():
+        jump_tween.kill()
+    visual.scale = Vector2.ONE
 
 ## Called by enemies when Poro lands on their head.
 func bounce_from_enemy() -> void:

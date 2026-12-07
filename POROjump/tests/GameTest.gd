@@ -11,6 +11,7 @@ const ENEMY_SCENE := preload("res://scenes/enemies/Enemy.tscn")
 var game: Game = null
 var checks: int = 0
 var failures: Array[String] = []
+var over_emitted: bool = false
 
 func _ready() -> void:
     call_deferred("_run")
@@ -169,7 +170,7 @@ func _run() -> void:
     _check(enemy_bounced and not game.game_ended, "stomping an enemy bounces Poro")
     _check(is_instance_valid(stomp_enemy) and stomp_enemy.dying, "enemy plays death animation")
 
-    # Side contact with an enemy is lethal.
+    # Side contact is lethal: Poro dies like Mario and the overlay waits for the fall.
     game = _new_game()
     await _frames(2)
     _clear_layer(game.platform_layer)
@@ -179,11 +180,18 @@ func _run() -> void:
     side_enemy.enemy_type = Enemy.Type.KRAG
     side_enemy.hit_enemy.connect(game._on_enemy_hit)
     side_enemy.setup(view_width / 2.0, 600.0, 0.0)
+    over_emitted = false
+    game.game_over.connect(func(_stats: Dictionary) -> void: over_emitted = true)
     poro = game.poro
     poro.global_position = Vector2(view_width / 2.0 + 35.0, 600.0)
     poro.velocity = Vector2(0.0, 200.0)
     await _frames(3)
     _check(game.game_ended, "side contact with an enemy ends the game")
+    _check(poro.dead and poro.velocity.y < 0.0, "death animation launches Poro up")
+    _check(poro.collision_mask == 0, "Poro falls through platforms after death")
+    _check(not over_emitted, "game over waits for the death animation")
+    await _frames(80)
+    _check(over_emitted, "game over appears after the death animation")
 
     # Movement styles.
     var raptor := ENEMY_SCENE.instantiate() as Enemy
