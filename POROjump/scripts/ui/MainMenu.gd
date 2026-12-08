@@ -170,10 +170,22 @@ func _text_column(title: String, info: String, level: String = "") -> VBoxContai
     column.add_child(info_label)
     return column
 
-func _button_style(disabled: bool) -> StyleBoxFlat:
+func _button_style(enabled: bool, hover: bool = false, pressed: bool = false) -> StyleBoxFlat:
     var style := StyleBoxFlat.new()
-    style.bg_color = Color(0.06, 0.09, 0.14, 0.9) if disabled else Color(0.02, 0.13, 0.22, 0.96)
-    style.border_color = Color(0.45, 0.45, 0.5, 0.6) if disabled else Color(0.78, 0.65, 0.38)
+    if not enabled:
+        style.bg_color = Color(0.06, 0.09, 0.14, 0.9)
+        style.border_color = Color(0.45, 0.45, 0.5, 0.6)
+    elif pressed:
+        style.bg_color = Color(0.1, 0.4, 0.58, 1)
+        style.border_color = Color(0.62, 0.88, 1)
+    elif hover:
+        style.bg_color = Color(0.07, 0.3, 0.45, 0.98)
+        style.border_color = Color(1, 0.86, 0.52)
+        style.shadow_color = Color(1, 0.85, 0.5, 0.3)
+        style.shadow_size = 8
+    else:
+        style.bg_color = Color(0.02, 0.13, 0.22, 0.96)
+        style.border_color = Color(0.78, 0.65, 0.38)
     style.set_border_width_all(2)
     style.set_corner_radius_all(8)
     style.content_margin_left = 8
@@ -189,11 +201,15 @@ func _action_button(text: String, enabled: bool, action: Callable) -> Button:
     button.custom_minimum_size = Vector2(112, 40)
     button.add_theme_font_size_override("font_size", 13)
     button.add_theme_color_override("font_color", Color(1, 0.88, 0.58))
+    button.add_theme_color_override("font_pressed_color", Color(1, 1, 1))
     button.add_theme_color_override("font_disabled_color", Color(0.55, 0.58, 0.64))
-    button.add_theme_stylebox_override("normal", _button_style(not enabled))
-    button.add_theme_stylebox_override("hover", _button_style(not enabled))
-    button.add_theme_stylebox_override("pressed", _button_style(not enabled))
-    button.add_theme_stylebox_override("disabled", _button_style(true))
+    button.add_theme_stylebox_override("normal", _button_style(enabled))
+    button.add_theme_stylebox_override("hover", _button_style(enabled, true))
+    button.add_theme_stylebox_override("pressed", _button_style(enabled, false, true))
+    var focus_style := _button_style(enabled, true)
+    focus_style.draw_center = false
+    button.add_theme_stylebox_override("focus", focus_style)
+    button.add_theme_stylebox_override("disabled", _button_style(false))
     if action.is_valid():
         button.pressed.connect(action)
     return button
