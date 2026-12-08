@@ -16,6 +16,7 @@ const CLASSIC_BACKGROUND_PREVIEW := preload("res://assets/background/map.png")
 @onready var shop_coins: Label = $Shop/Coins
 @onready var shop_scroll: ScrollContainer = $Shop/Scroll
 @onready var shop_content: VBoxContainer = $Shop/Scroll/Content
+@onready var reset_confirm: ColorRect = $ResetConfirm
 
 var started: bool = false
 
@@ -38,6 +39,9 @@ func _ready() -> void:
     $Content/SettingsButton.pressed.connect(_open_settings)
     $Content/ExitButton.pressed.connect(_on_exit_pressed)
     $Settings/BackButton.pressed.connect(_close_settings)
+    $Settings/ResetButton.pressed.connect(_open_reset_dialog)
+    $ResetConfirm/Card/ResetButton.pressed.connect(_on_reset_confirmed)
+    $ResetConfirm/Card/Cancel.pressed.connect(_close_reset_dialog)
     $Shop/BackButton.pressed.connect(_close_shop)
     music_slider.value = Audio.music_volume
     sfx_slider.value = Audio.sfx_volume
@@ -48,6 +52,10 @@ func _ready() -> void:
 
 ## Fallback input: works even if the Control button does not receive the click.
 func _unhandled_input(event: InputEvent) -> void:
+    if reset_confirm.visible:
+        if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+            _close_reset_dialog()
+        return
     if shop_root.visible:
         if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
             _close_shop()
@@ -316,6 +324,27 @@ func _close_settings() -> void:
     Audio.play_sfx("click")
     settings_root.visible = false
     $Content/SettingsButton.grab_focus()
+
+func _open_reset_dialog() -> void:
+    Audio.play_sfx("click")
+    reset_confirm.visible = true
+    $ResetConfirm/Card/Cancel.grab_focus()
+
+func _close_reset_dialog() -> void:
+    if not reset_confirm.visible:
+        return
+    Audio.play_sfx("click")
+    reset_confirm.visible = false
+    $Settings/ResetButton.grab_focus()
+
+func _on_reset_confirmed() -> void:
+    reset_confirm.visible = false
+    GameState.reset_progress()
+    Audio.play_sfx("powerup")
+    best_label.text = "Лучший результат: %d м" % GameState.best_height
+    _update_menu_coins()
+    _update_menu_skin()
+    $Settings/ResetButton.grab_focus()
 
 func _on_music_changed(value: float) -> void:
     Audio.set_music_volume(value)

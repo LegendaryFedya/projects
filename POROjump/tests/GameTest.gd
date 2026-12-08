@@ -475,6 +475,37 @@ func _run() -> void:
     await _frames(22)
     _check(not is_instance_valid(breakable) or breakable.is_queued_for_deletion(), "breakable platform disappears after landing")
 
+    # Progress reset wipes coins, record, upgrades and purchases.
+    var keep := {
+        "best": GameState.best_height,
+        "coins": GameState.total_coins,
+        "upgrades": GameState.upgrades.duplicate(),
+        "skins": GameState.owned_skins.duplicate(),
+        "skin": GameState.selected_skin,
+        "backgrounds": GameState.owned_backgrounds.duplicate(),
+        "background": GameState.selected_background,
+    }
+    GameState.total_coins = 777
+    GameState.best_height = 55
+    GameState.upgrades["boots"] = 4
+    GameState.owned_skins["pink"] = true
+    GameState.selected_skin = "pink"
+    GameState.owned_backgrounds["arena"] = true
+    GameState.selected_background = "arena"
+    GameState.reset_progress()
+    _check(GameState.total_coins == 0 and GameState.best_height == 0, "reset clears coins and record")
+    _check(GameState.upgrade_level("boots") == 0, "reset clears upgrades")
+    _check(not GameState.is_skin_owned("pink") and GameState.selected_skin == "default", "reset clears skins")
+    _check(not GameState.is_background_owned("arena") and GameState.selected_background == "default", "reset clears backgrounds")
+    GameState.best_height = keep.best
+    GameState.total_coins = keep.coins
+    GameState.upgrades = keep.upgrades
+    GameState.owned_skins = keep.skins
+    GameState.selected_skin = keep.skin
+    GameState.owned_backgrounds = keep.backgrounds
+    GameState.selected_background = keep.background
+    GameState.save_progress()
+
     for failure in failures:
         push_error("[GameTest] FAIL: " + failure)
     print("[GameTest] %d checks, %d failures" % [checks, failures.size()])
