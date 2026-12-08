@@ -139,6 +139,18 @@ theme_override_font_sizes/font_size = 19
 text = "Всего монеток: 0"
 horizontal_alignment = 1
 
+[node name="ExitButton" type="Button" parent="Content"]
+offset_left = 140.0
+offset_top = 985.0
+offset_right = 340.0
+offset_bottom = 1057.0
+theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
+text = "ВЫЙТИ"
+
 [node name="Settings" type="ColorRect" parent="."]
 visible = false
 z_index = 10
@@ -219,9 +231,9 @@ color = Color(0.01, 0.03, 0.09, 0.985)
 
 [node name="Title" type="Label" parent="Shop"]
 offset_left = 40.0
-offset_top = 40.0
+offset_top = 130.0
 offset_right = 440.0
-offset_bottom = 100.0
+offset_bottom = 190.0
 theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
 theme_override_font_sizes/font_size = 34
 text = "МАГАЗИН"
@@ -229,330 +241,31 @@ horizontal_alignment = 1
 
 [node name="Coins" type="Label" parent="Shop"]
 offset_left = 60.0
-offset_top = 110.0
+offset_top = 200.0
 offset_right = 420.0
-offset_bottom = 145.0
+offset_bottom = 235.0
 theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
 theme_override_font_sizes/font_size = 21
 text = "Монеты: 0"
 horizontal_alignment = 1
 
-[node name="BootsCard" type="ColorRect" parent="Shop"]
-offset_left = 30.0
-offset_top = 160.0
-offset_right = 450.0
-offset_bottom = 300.0
-color = Color(0.02, 0.09, 0.19, 0.98)
+[node name="Scroll" type="ScrollContainer" parent="Shop"]
+offset_left = 20.0
+offset_top = 260.0
+offset_right = 460.0
+offset_bottom = 1090.0
+horizontal_scroll_mode = 0
 
-[node name="BootsName" type="Label" parent="Shop"]
-offset_left = 50.0
-offset_top = 168.0
-offset_right = 430.0
-offset_bottom = 196.0
-theme_override_colors/font_color = Color(0.62, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 19
-text = "Boots of Swiftness"
-horizontal_alignment = 1
-
-[node name="BootsLevel" type="Label" parent="Shop"]
-offset_left = 50.0
-offset_top = 198.0
-offset_right = 430.0
-offset_bottom = 222.0
-theme_override_colors/font_color = Color(1, 0.87, 0.55, 1)
-theme_override_font_sizes/font_size = 15
-text = "Ур. 0/10"
-horizontal_alignment = 1
-
-[node name="BootsInfo" type="Label" parent="Shop"]
-offset_left = 50.0
-offset_top = 224.0
-offset_right = 430.0
-offset_bottom = 248.0
-theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 15
-text = "Длительность: 5 с"
-horizontal_alignment = 1
-
-[node name="BootsUpgrade" type="Button" parent="Shop"]
-offset_left = 60.0
-offset_top = 254.0
-offset_right = 420.0
-offset_bottom = 294.0
-theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
-theme_override_font_sizes/font_size = 19
-theme_override_styles/normal = SubResource("StyleBoxFlat_button")
-theme_override_styles/hover = SubResource("StyleBoxFlat_button")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
-text = "УЛУЧШИТЬ: 50"
-
-[node name="RocketCard" type="ColorRect" parent="Shop"]
-offset_left = 30.0
-offset_top = 312.0
-offset_right = 450.0
-offset_bottom = 452.0
-color = Color(0.02, 0.09, 0.19, 0.98)
-
-[node name="RocketName" type="Label" parent="Shop"]
-offset_left = 50.0
-offset_top = 320.0
-offset_right = 430.0
-offset_bottom = 348.0
-theme_override_colors/font_color = Color(0.62, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 19
-text = "Hextech Rocketbelt"
-horizontal_alignment = 1
-
-[node name="RocketLevel" type="Label" parent="Shop"]
-offset_left = 50.0
-offset_top = 350.0
-offset_right = 430.0
-offset_bottom = 374.0
-theme_override_colors/font_color = Color(1, 0.87, 0.55, 1)
-theme_override_font_sizes/font_size = 15
-text = "Ур. 0/10"
-horizontal_alignment = 1
-
-[node name="RocketInfo" type="Label" parent="Shop"]
-offset_left = 50.0
-offset_top = 376.0
-offset_right = 430.0
-offset_bottom = 400.0
-theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 15
-text = "Высота: 500"
-horizontal_alignment = 1
-
-[node name="RocketUpgrade" type="Button" parent="Shop"]
-offset_left = 60.0
-offset_top = 406.0
-offset_right = 420.0
-offset_bottom = 446.0
-theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
-theme_override_font_sizes/font_size = 19
-theme_override_styles/normal = SubResource("StyleBoxFlat_button")
-theme_override_styles/hover = SubResource("StyleBoxFlat_button")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
-text = "УЛУЧШИТЬ: 50"
-
-[node name="CullCard" type="ColorRect" parent="Shop"]
-offset_left = 30.0
-offset_top = 464.0
-offset_right = 450.0
-offset_bottom = 604.0
-color = Color(0.02, 0.09, 0.19, 0.98)
-
-[node name="CullName" type="Label" parent="Shop"]
-offset_left = 50.0
-offset_top = 472.0
-offset_right = 430.0
-offset_bottom = 500.0
-theme_override_colors/font_color = Color(0.62, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 19
-text = "Cull"
-horizontal_alignment = 1
-
-[node name="CullLevel" type="Label" parent="Shop"]
-offset_left = 50.0
-offset_top = 502.0
-offset_right = 430.0
-offset_bottom = 526.0
-theme_override_colors/font_color = Color(1, 0.87, 0.55, 1)
-theme_override_font_sizes/font_size = 15
-text = "Ур. 0/10"
-horizontal_alignment = 1
-
-[node name="CullInfo" type="Label" parent="Shop"]
-offset_left = 50.0
-offset_top = 528.0
-offset_right = 430.0
-offset_bottom = 552.0
-theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 15
-text = "Бонус: 20 с, монеты x2"
-horizontal_alignment = 1
-
-[node name="CullUpgrade" type="Button" parent="Shop"]
-offset_left = 60.0
-offset_top = 558.0
-offset_right = 420.0
-offset_bottom = 598.0
-theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
-theme_override_font_sizes/font_size = 19
-theme_override_styles/normal = SubResource("StyleBoxFlat_button")
-theme_override_styles/hover = SubResource("StyleBoxFlat_button")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
-text = "УЛУЧШИТЬ: 50"
-
-[node name="SkinsTitle" type="Label" parent="Shop"]
-offset_left = 30.0
-offset_top = 618.0
-offset_right = 450.0
-offset_bottom = 650.0
-theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
-theme_override_font_sizes/font_size = 22
-text = "СКИНЫ ПОРО"
-horizontal_alignment = 1
-
-[node name="PinkCard" type="ColorRect" parent="Shop"]
-offset_left = 25.0
-offset_top = 656.0
-offset_right = 165.0
-offset_bottom = 790.0
-color = Color(0.02, 0.09, 0.19, 0.98)
-
-[node name="PinkPreview" type="TextureRect" parent="Shop"]
-offset_left = 35.0
-offset_top = 660.0
-offset_right = 155.0
-offset_bottom = 730.0
-stretch_mode = 5
-
-[node name="PinkInfo" type="Label" parent="Shop"]
-offset_left = 25.0
-offset_top = 732.0
-offset_right = 165.0
-offset_bottom = 752.0
-theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 14
-text = "Pink"
-horizontal_alignment = 1
-
-[node name="PinkButton" type="Button" parent="Shop"]
-offset_left = 33.0
-offset_top = 756.0
-offset_right = 157.0
-offset_bottom = 788.0
-theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
-theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = SubResource("StyleBoxFlat_button")
-theme_override_styles/hover = SubResource("StyleBoxFlat_button")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
-text = "КУПИТЬ: 350"
-
-[node name="GlasesCard" type="ColorRect" parent="Shop"]
-offset_left = 170.0
-offset_top = 656.0
-offset_right = 310.0
-offset_bottom = 790.0
-color = Color(0.02, 0.09, 0.19, 0.98)
-
-[node name="GlasesPreview" type="TextureRect" parent="Shop"]
-offset_left = 180.0
-offset_top = 660.0
-offset_right = 300.0
-offset_bottom = 730.0
-stretch_mode = 5
-
-[node name="GlasesInfo" type="Label" parent="Shop"]
-offset_left = 170.0
-offset_top = 732.0
-offset_right = 310.0
-offset_bottom = 752.0
-theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 14
-text = "Glases"
-horizontal_alignment = 1
-
-[node name="GlasesButton" type="Button" parent="Shop"]
-offset_left = 178.0
-offset_top = 756.0
-offset_right = 302.0
-offset_bottom = 788.0
-theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
-theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = SubResource("StyleBoxFlat_button")
-theme_override_styles/hover = SubResource("StyleBoxFlat_button")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
-text = "КУПИТЬ: 300"
-
-[node name="GreenCard" type="ColorRect" parent="Shop"]
-offset_left = 315.0
-offset_top = 656.0
-offset_right = 455.0
-offset_bottom = 790.0
-color = Color(0.02, 0.09, 0.19, 0.98)
-
-[node name="GreenPreview" type="TextureRect" parent="Shop"]
-offset_left = 325.0
-offset_top = 660.0
-offset_right = 445.0
-offset_bottom = 730.0
-stretch_mode = 5
-
-[node name="GreenInfo" type="Label" parent="Shop"]
-offset_left = 315.0
-offset_top = 732.0
-offset_right = 455.0
-offset_bottom = 752.0
-theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 14
-text = "Green"
-horizontal_alignment = 1
-
-[node name="GreenButton" type="Button" parent="Shop"]
-offset_left = 323.0
-offset_top = 756.0
-offset_right = 447.0
-offset_bottom = 788.0
-theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
-theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = SubResource("StyleBoxFlat_button")
-theme_override_styles/hover = SubResource("StyleBoxFlat_button")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
-text = "КУПИТЬ: 250"
-
-[node name="BackgroundTitle" type="Label" parent="Shop"]
-offset_left = 30.0
-offset_top = 804.0
-offset_right = 450.0
-offset_bottom = 830.0
-theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
-theme_override_font_sizes/font_size = 20
-text = "ФОН ИГРЫ"
-horizontal_alignment = 1
-
-[node name="BackgroundCard" type="ColorRect" parent="Shop"]
-offset_left = 30.0
-offset_top = 838.0
-offset_right = 450.0
-offset_bottom = 958.0
-color = Color(0.02, 0.09, 0.19, 0.98)
-
-[node name="BackgroundPreview" type="TextureRect" parent="Shop"]
-offset_left = 40.0
-offset_top = 846.0
-offset_right = 140.0
-offset_bottom = 930.0
-stretch_mode = 5
-
-[node name="BackgroundInfo" type="Label" parent="Shop"]
-offset_left = 155.0
-offset_top = 850.0
-offset_right = 440.0
-offset_bottom = 882.0
-theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 15
-text = "Арена"
-horizontal_alignment = 1
-
-[node name="BackgroundButton" type="Button" parent="Shop"]
-offset_left = 155.0
-offset_top = 890.0
-offset_right = 440.0
-offset_bottom = 950.0
-theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
-theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("StyleBoxFlat_button")
-theme_override_styles/hover = SubResource("StyleBoxFlat_button")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
-text = "КУПИТЬ: 200"
+[node name="Content" type="VBoxContainer" parent="Shop/Scroll"]
+custom_minimum_size = Vector2(420, 0)
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
 
 [node name="BackButton" type="Button" parent="Shop"]
 offset_left = 140.0
-offset_top = 990.0
+offset_top = 1110.0
 offset_right = 340.0
-offset_bottom = 1062.0
+offset_bottom = 1182.0
 theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
 theme_override_font_sizes/font_size = 22
 theme_override_styles/normal = SubResource("StyleBoxFlat_button")

@@ -213,6 +213,14 @@ func _run() -> void:
     add_child(menu_main)
     await _frames(2)
     var play_button := menu_main.get_node("UILayer/MainMenu/Content/PlayButton") as Button
+    _check(menu_main.get_node("UILayer/MainMenu/Content/ExitButton") != null, "exit button exists")
+    var menu := menu_main.get_node("UILayer/MainMenu") as MainMenu
+    menu._open_shop()
+    await _frames(3)
+    var shop_scroll := menu.get_node("Shop/Scroll") as ScrollContainer
+    var shop_content := menu.get_node("Shop/Scroll/Content") as Control
+    _check(shop_content.get_combined_minimum_size().x <= shop_scroll.size.x, "shop cards fit the scroll area")
+    menu._close_shop()
     play_button.pressed.emit()
     await _frames(2)
     _check(menu_main.current_game != null, "play button starts the game")

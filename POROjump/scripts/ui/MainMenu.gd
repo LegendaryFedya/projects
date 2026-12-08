@@ -4,6 +4,7 @@ class_name MainMenu
 signal play_pressed()
 
 const CHEAT_SCENE := preload("res://scenes/ui/CheatMenu.tscn")
+const CLASSIC_BACKGROUND_PREVIEW := preload("res://assets/background/map.png")
 
 @onready var best_label: Label = $Content/BestLabel
 @onready var coins_label: Label = $Content/TotalCoinsLabel
@@ -14,18 +15,8 @@ const CHEAT_SCENE := preload("res://scenes/ui/CheatMenu.tscn")
 @onready var sfx_value: Label = $Settings/SfxLabel
 @onready var shop_root: ColorRect = $Shop
 @onready var shop_coins: Label = $Shop/Coins
-@onready var boots_level: Label = $Shop/BootsLevel
-@onready var boots_info: Label = $Shop/BootsInfo
-@onready var boots_button: Button = $Shop/BootsUpgrade
-@onready var rocket_level: Label = $Shop/RocketLevel
-@onready var rocket_info: Label = $Shop/RocketInfo
-@onready var rocket_button: Button = $Shop/RocketUpgrade
-@onready var cull_level: Label = $Shop/CullLevel
-@onready var cull_info: Label = $Shop/CullInfo
-@onready var cull_button: Button = $Shop/CullUpgrade
-@onready var background_button: Button = $Shop/BackgroundButton
-@onready var background_info: Label = $Shop/BackgroundInfo
-@onready var background_preview: TextureRect = $Shop/BackgroundPreview
+@onready var shop_scroll: ScrollContainer = $Shop/Scroll
+@onready var shop_content: VBoxContainer = $Shop/Scroll/Content
 
 var started: bool = false
 var cheat_menu: CheatMenu = null
@@ -47,15 +38,10 @@ func _ready() -> void:
     $Content/PlayButton.pressed.connect(_on_play_pressed)
     $Content/ShopButton.pressed.connect(_open_shop)
     $Content/SettingsButton.pressed.connect(_open_settings)
+    $Content/ExitButton.pressed.connect(_on_exit_pressed)
     $Content/CheatButton.pressed.connect(_toggle_cheat)
     $Settings/BackButton.pressed.connect(_close_settings)
     $Shop/BackButton.pressed.connect(_close_shop)
-    boots_button.pressed.connect(_on_boots_upgrade)
-    rocket_button.pressed.connect(_on_rocket_upgrade)
-    cull_button.pressed.connect(_on_cull_upgrade)
-    background_button.pressed.connect(_on_background_pressed)
-    for id in ["pink", "glases", "green"]:
-        _skin_button(id).pressed.connect(_on_skin_pressed.bind(id))
     music_slider.value = Audio.music_volume
     sfx_slider.value = Audio.sfx_volume
     music_slider.value_changed.connect(_on_music_changed)
@@ -95,10 +81,15 @@ func _on_play_pressed() -> void:
     started = true
     play_pressed.emit()
 
+func _on_exit_pressed() -> void:
+    Audio.play_sfx("click")
+    get_tree().quit()
+
 func _open_shop() -> void:
     Audio.play_sfx("click")
-    _refresh_shop()
+    _rebuild_shop()
     shop_root.visible = true
+    shop_scroll.scroll_vertical = 0
     $Shop/BackButton.grab_focus()
 
 func _close_shop() -> void:
@@ -108,101 +99,180 @@ func _close_shop() -> void:
     _update_menu_skin()
     $Content/ShopButton.grab_focus()
 
-func _refresh_shop() -> void:
-    shop_coins.text = "Монеты: %d" % GameState.total_coins
-    var boots := GameState.upgrade_level("boots")
-    boots_level.text = "Ур. %d/%d" % [boots, GameState.UPGRADE_MAX]
-    boots_info.text = "Длительность: %d с" % int(GameState.boots_seconds())
-    _set_upgrade_button(boots_button, "boots", boots)
-    var rocket := GameState.upgrade_level("rocketbelt")
-    rocket_level.text = "Ур. %d/%d" % [rocket, GameState.UPGRADE_MAX]
-    rocket_info.text = "Высота: %d" % int(GameState.rocketbelt_height())
-    _set_upgrade_button(rocket_button, "rocketbelt", rocket)
-    var cull := GameState.upgrade_level("cull")
-    cull_level.text = "Ур. %d/%d" % [cull, GameState.UPGRADE_MAX]
-    cull_info.text = "Бонус: %d с, монеты x%d" % [int(GameState.cull_seconds()), GameState.cull_multiplier()]
-    _set_upgrade_button(cull_button, "cull", cull)
-    _refresh_skins()
-    _refresh_background()
-
-func _set_upgrade_button(button: Button, id: String, level: int) -> void:
-    if level >= GameState.UPGRADE_MAX:
-        button.text = "МАКС"
-        button.disabled = true
-    else:
-        button.text = "УЛУЧШИТЬ: %d" % GameState.upgrade_cost(id)
-        button.disabled = GameState.total_coins < GameState.upgrade_cost(id)
-
-func _skin_button(id: String) -> Button:
-    return get_node("Shop/%sButton" % id.capitalize()) as Button
-
-func _skin_preview(id: String) -> TextureRect:
-    return get_node("Shop/%sPreview" % id.capitalize()) as TextureRect
-
-func _skin_info(id: String) -> Label:
-    return get_node("Shop/%sInfo" % id.capitalize()) as Label
-
 func _update_menu_skin() -> void:
     var texture := GameState.skin_texture(GameState.selected_skin)
     if texture != null:
         $Poro.texture = texture
 
-func _refresh_skins() -> void:
-    for id in ["pink", "glases", "green"]:
-        var button := _skin_button(id)
-        var preview := _skin_preview(id)
-        var info := _skin_info(id)
-        preview.texture = GameState.skin_texture(id)
-        info.text = GameState.skin_name(id)
-        if GameState.is_skin_owned(id):
-            var selected: bool = GameState.selected_skin == id
-            button.text = "НАДЕТА" if selected else "НАДЕТЬ"
-            button.disabled = selected
-        else:
-            button.text = "КУПИТЬ: %d" % GameState.skin_cost(id)
-            button.disabled = GameState.total_coins < GameState.skin_cost(id)
+func _update_menu_coins() -> void:
+    coins_label.text = "Всего монеток: %d" % GameState.total_coins
 
-func _on_skin_pressed(id: String) -> void:
-    var ok := false
-    if GameState.is_skin_owned(id):
-        ok = GameState.select_skin(id)
+func _rebuild_shop() -> void:
+    shop_coins.text = "Монеты: %d" % GameState.total_coins
+    for child in shop_content.get_children():
+        shop_content.remove_child(child)
+        child.queue_free()
+    _add_section("ПРЕДМЕТЫ")
+    for id in ["boots", "rocketbelt", "cull"]:
+        _add_item_card(id)
+    _add_section("СКИНЫ ПОРО")
+    for id in GameState.SKINS.keys():
+        _add_skin_card(id)
+    _add_section("ФОН ИГРЫ")
+    for id in GameState.BACKGROUNDS.keys():
+        _add_background_card(id)
+
+func _add_section(title: String) -> void:
+    var label := Label.new()
+    label.text = title
+    label.add_theme_font_size_override("font_size", 18)
+    label.add_theme_color_override("font_color", Color(0.62, 0.88, 1.0))
+    label.custom_minimum_size = Vector2(0, 26)
+    shop_content.add_child(label)
+
+func _make_card() -> HBoxContainer:
+    var panel := PanelContainer.new()
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.02, 0.09, 0.19, 0.98)
+    style.border_color = Color(0.78, 0.65, 0.38, 0.45)
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(10)
+    style.content_margin_left = 8
+    style.content_margin_top = 8
+    style.content_margin_bottom = 8
+    style.content_margin_right = 22
+    panel.add_theme_stylebox_override("panel", style)
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 8)
+    panel.add_child(row)
+    shop_content.add_child(panel)
+    return row
+
+func _preview(texture: Texture2D, size: Vector2) -> TextureRect:
+    var rect := TextureRect.new()
+    rect.texture = texture
+    rect.custom_minimum_size = size
+    rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    return rect
+
+func _text_column(title: String, info: String, level: String = "") -> VBoxContainer:
+    var column := VBoxContainer.new()
+    column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    column.add_theme_constant_override("separation", 2)
+    var name_label := Label.new()
+    name_label.text = title
+    name_label.add_theme_font_size_override("font_size", 17)
+    name_label.add_theme_color_override("font_color", Color(0.9, 0.95, 1.0))
+    column.add_child(name_label)
+    if level != "":
+        var level_label := Label.new()
+        level_label.text = level
+        level_label.add_theme_font_size_override("font_size", 14)
+        level_label.add_theme_color_override("font_color", Color(1.0, 0.87, 0.55))
+        column.add_child(level_label)
+    var info_label := Label.new()
+    info_label.text = info
+    info_label.add_theme_font_size_override("font_size", 14)
+    info_label.add_theme_color_override("font_color", Color(0.62, 0.72, 0.88))
+    column.add_child(info_label)
+    return column
+
+func _button_style(disabled: bool) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.06, 0.09, 0.14, 0.9) if disabled else Color(0.02, 0.13, 0.22, 0.96)
+    style.border_color = Color(0.45, 0.45, 0.5, 0.6) if disabled else Color(0.78, 0.65, 0.38)
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(8)
+    style.content_margin_left = 8
+    style.content_margin_right = 8
+    style.content_margin_top = 4
+    style.content_margin_bottom = 4
+    return style
+
+func _action_button(text: String, enabled: bool, action: Callable) -> Button:
+    var button := Button.new()
+    button.text = text
+    button.disabled = not enabled
+    button.custom_minimum_size = Vector2(112, 40)
+    button.add_theme_font_size_override("font_size", 13)
+    button.add_theme_color_override("font_color", Color(1, 0.88, 0.58))
+    button.add_theme_color_override("font_disabled_color", Color(0.55, 0.58, 0.64))
+    button.add_theme_stylebox_override("normal", _button_style(not enabled))
+    button.add_theme_stylebox_override("hover", _button_style(not enabled))
+    button.add_theme_stylebox_override("pressed", _button_style(not enabled))
+    button.add_theme_stylebox_override("disabled", _button_style(true))
+    if action.is_valid():
+        button.pressed.connect(action)
+    return button
+
+func _add_item_card(id: String) -> void:
+    var row := _make_card()
+    var icon := "res://iteams/Boots_of_Swiftness_item_HD.webp"
+    if id == "rocketbelt":
+        icon = "res://iteams/Hextech_Rocketbelt_item_HD.webp"
+    elif id == "cull":
+        icon = "res://iteams/Cull_item_HD.webp"
+    row.add_child(_preview(load(icon), Vector2(56, 56)))
+    var level := GameState.upgrade_level(id)
+    var title := "Cull"
+    var info := "Бонус: %d с, монеты x%d" % [int(GameState.cull_seconds()), GameState.cull_multiplier()]
+    if id == "boots":
+        title = "Boots of Swiftness"
+        info = "Длительность: %d с" % int(GameState.boots_seconds())
+    elif id == "rocketbelt":
+        title = "Hextech Rocketbelt"
+        info = "Высота: %d" % int(GameState.rocketbelt_height())
+    var level_text := "Ур. %d/%d" % [level, GameState.UPGRADE_MAX]
+    if level < GameState.UPGRADE_MAX:
+        level_text += " • %d монет" % GameState.upgrade_cost(id)
+    row.add_child(_text_column(title, info, level_text))
+    if level >= GameState.UPGRADE_MAX:
+        row.add_child(_action_button("МАКС", false, Callable()))
     else:
-        ok = GameState.buy_skin(id)
-    Audio.play_sfx("powerup" if ok else "click")
-    _update_menu_skin()
-    _update_menu_coins()
-    _refresh_shop()
+        row.add_child(_action_button("УЛУЧШИТЬ",
+            GameState.total_coins >= GameState.upgrade_cost(id), _buy_upgrade.bind(id)))
 
-func _refresh_background() -> void:
-    var id := "arena"
-    background_preview.texture = GameState.background_texture(id)
-    background_info.text = GameState.background_name(id)
-    if GameState.is_background_owned(id):
-        var selected: bool = GameState.selected_background == id
-        background_button.text = "ВКЛЮЧЕНА" if selected else "ВКЛЮЧИТЬ"
-        background_button.disabled = selected
+func _add_skin_card(id: String) -> void:
+    var row := _make_card()
+    row.add_child(_preview(GameState.skin_texture(id), Vector2(56, 56)))
+    var owned := GameState.is_skin_owned(id)
+    var selected := GameState.selected_skin == id
+    var info := "Цена: %d монет" % GameState.skin_cost(id)
+    if selected:
+        info = "Выбрано"
+    elif owned:
+        info = "Куплено"
+    row.add_child(_text_column(GameState.skin_name(id), info))
+    if selected:
+        row.add_child(_action_button("ВЫБРАНО", false, Callable()))
+    elif owned:
+        row.add_child(_action_button("ВЫБРАТЬ", true, _on_skin_pressed.bind(id)))
     else:
-        background_button.text = "КУПИТЬ: %d" % GameState.background_cost(id)
-        background_button.disabled = GameState.total_coins < GameState.background_cost(id)
+        row.add_child(_action_button("КУПИТЬ",
+            GameState.total_coins >= GameState.skin_cost(id), _on_skin_pressed.bind(id)))
 
-func _on_background_pressed() -> void:
-    var ok := false
-    if GameState.is_background_owned("arena"):
-        ok = GameState.select_background("arena")
+func _add_background_card(id: String) -> void:
+    var row := _make_card()
+    var texture := GameState.background_texture(id)
+    if texture == null:
+        texture = CLASSIC_BACKGROUND_PREVIEW
+    row.add_child(_preview(texture, Vector2(88, 56)))
+    var owned := GameState.is_background_owned(id)
+    var selected := GameState.selected_background == id
+    var info := "Цена: %d монет" % GameState.background_cost(id)
+    if selected:
+        info = "Выбрано"
+    elif owned:
+        info = "Куплено"
+    row.add_child(_text_column(GameState.background_name(id), info))
+    if selected:
+        row.add_child(_action_button("ВЫБРАНО", false, Callable()))
+    elif owned:
+        row.add_child(_action_button("ВЫБРАТЬ", true, _on_background_pressed.bind(id)))
     else:
-        ok = GameState.buy_background("arena")
-    Audio.play_sfx("powerup" if ok else "click")
-    _update_menu_coins()
-    _refresh_shop()
-
-func _on_boots_upgrade() -> void:
-    _buy_upgrade("boots")
-
-func _on_rocket_upgrade() -> void:
-    _buy_upgrade("rocketbelt")
-
-func _on_cull_upgrade() -> void:
-    _buy_upgrade("cull")
+        row.add_child(_action_button("КУПИТЬ",
+            GameState.total_coins >= GameState.background_cost(id), _on_background_pressed.bind(id)))
 
 func _buy_upgrade(id: String) -> void:
     if GameState.buy_upgrade(id):
@@ -210,10 +280,24 @@ func _buy_upgrade(id: String) -> void:
         _update_menu_coins()
     else:
         Audio.play_sfx("click")
-    _refresh_shop()
+    _rebuild_shop.call_deferred()
 
-func _update_menu_coins() -> void:
-    coins_label.text = "Всего монеток: %d" % GameState.total_coins
+func _on_skin_pressed(id: String) -> void:
+    var ok := GameState.select_skin(id) if GameState.is_skin_owned(id) else GameState.buy_skin(id)
+    Audio.play_sfx("powerup" if ok else "click")
+    _update_menu_skin()
+    _update_menu_coins()
+    _rebuild_shop.call_deferred()
+
+func _on_background_pressed(id: String) -> void:
+    var ok := false
+    if GameState.is_background_owned(id):
+        ok = GameState.select_background(id)
+    else:
+        ok = GameState.buy_background(id)
+    Audio.play_sfx("powerup" if ok else "click")
+    _update_menu_coins()
+    _rebuild_shop.call_deferred()
 
 func _toggle_cheat() -> void:
     if cheat_menu != null:
