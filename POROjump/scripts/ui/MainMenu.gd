@@ -3,7 +3,6 @@ class_name MainMenu
 
 signal play_pressed()
 
-const CHEAT_SCENE := preload("res://scenes/ui/CheatMenu.tscn")
 const CLASSIC_BACKGROUND_PREVIEW := preload("res://assets/background/map.png")
 
 @onready var best_label: Label = $Content/BestLabel
@@ -19,7 +18,6 @@ const CLASSIC_BACKGROUND_PREVIEW := preload("res://assets/background/map.png")
 @onready var shop_content: VBoxContainer = $Shop/Scroll/Content
 
 var started: bool = false
-var cheat_menu: CheatMenu = null
 
 func _ready() -> void:
     var shift: float = ($Content.get_viewport_rect().size.x - 480.0) / 2.0
@@ -39,7 +37,6 @@ func _ready() -> void:
     $Content/ShopButton.pressed.connect(_open_shop)
     $Content/SettingsButton.pressed.connect(_open_settings)
     $Content/ExitButton.pressed.connect(_on_exit_pressed)
-    $Content/CheatButton.pressed.connect(_toggle_cheat)
     $Settings/BackButton.pressed.connect(_close_settings)
     $Shop/BackButton.pressed.connect(_close_shop)
     music_slider.value = Audio.music_volume
@@ -51,11 +48,6 @@ func _ready() -> void:
 
 ## Fallback input: works even if the Control button does not receive the click.
 func _unhandled_input(event: InputEvent) -> void:
-    if event is InputEventKey and event.pressed and event.keycode == KEY_F1:
-        _toggle_cheat()
-        return
-    if cheat_menu != null:
-        return
     if shop_root.visible:
         if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
             _close_shop()
@@ -75,7 +67,7 @@ func _unhandled_input(event: InputEvent) -> void:
         _on_play_pressed()
 
 func _on_play_pressed() -> void:
-    if started or settings_root.visible or shop_root.visible or cheat_menu != null:
+    if started or settings_root.visible or shop_root.visible:
         return
     Audio.play_sfx("click")
     started = true
@@ -298,22 +290,6 @@ func _on_background_pressed(id: String) -> void:
     Audio.play_sfx("powerup" if ok else "click")
     _update_menu_coins()
     _rebuild_shop.call_deferred()
-
-func _toggle_cheat() -> void:
-    if cheat_menu != null:
-        _close_cheat()
-        return
-    cheat_menu = CHEAT_SCENE.instantiate() as CheatMenu
-    cheat_menu.closed.connect(_close_cheat)
-    add_child(cheat_menu)
-
-func _close_cheat() -> void:
-    if cheat_menu == null:
-        return
-    remove_child(cheat_menu)
-    cheat_menu.queue_free()
-    cheat_menu = null
-    _update_menu_coins()
 
 func _open_settings() -> void:
     Audio.play_sfx("click")

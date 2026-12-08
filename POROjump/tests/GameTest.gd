@@ -380,22 +380,18 @@ func _run() -> void:
     GameState.total_coins = saved_bg_coins
     GameState.save_progress()
 
-    # Temporary cheat menu grants coins.
+    # Cheat menu is not reachable in the release build.
     var cheat_main := (preload("res://scenes/main/Main.tscn") as PackedScene).instantiate() as Main
     add_child(cheat_main)
     await _frames(2)
     var cheat_menu_main := cheat_main.get_node("UILayer/MainMenu") as MainMenu
-    var coins_before_cheat := GameState.total_coins
-    cheat_menu_main._toggle_cheat()
+    _check(not cheat_menu_main.has_node("Content/CheatButton"), "cheat button is hidden")
+    var f1 := InputEventKey.new()
+    f1.keycode = KEY_F1
+    f1.pressed = true
+    cheat_menu_main._unhandled_input(f1)
     await _frames(2)
-    var cheat_panel := cheat_main.get_node("UILayer/MainMenu/CheatMenu") as CheatMenu
-    _check(cheat_panel != null, "F1 cheat menu opens")
-    cheat_panel.get_node("Panel/Add1000").pressed.emit()
-    await _frames(2)
-    _check(GameState.total_coins == coins_before_cheat + 1000, "cheat menu grants coins")
-    cheat_panel.get_node("Panel/CloseButton").pressed.emit()
-    await _frames(2)
-    _check(cheat_menu_main.cheat_menu == null, "cheat menu closes")
+    _check(not cheat_menu_main.has_node("CheatMenu"), "F1 does not open the cheat menu")
     remove_child(cheat_main)
     cheat_main.free()
 
