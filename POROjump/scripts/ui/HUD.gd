@@ -25,9 +25,9 @@ func update_total_coins(value: int) -> void:
 func update_buffs(cull_seconds: float, boots_seconds: float, invincible_seconds: float = 0.0) -> void:
     var parts: Array[String] = []
     if cull_seconds > 0.0:
-        parts.append("Cull x2: %d с" % int(ceil(cull_seconds)))
+        parts.append("Cull x%d: %d с" % [GameState.cull_multiplier(), int(ceil(cull_seconds))])
     if boots_seconds > 0.0:
-        parts.append("Boots x2: %d с" % int(ceil(boots_seconds)))
+        parts.append("Boots x1.5: %d с" % int(ceil(boots_seconds)))
     if invincible_seconds > 0.0:
         parts.append("Rocket: %d с" % int(ceil(invincible_seconds)))
     buff_label.text = "  |  ".join(parts)

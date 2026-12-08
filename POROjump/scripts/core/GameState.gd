@@ -10,18 +10,37 @@ const CHAMPION_RESOURCES := {
     "alistar": "res://resources/champions/alistar.tres",
 }
 const PIXELS_PER_METER := 10.0
+
+const SKINS := {
+    "default": {"name": "Poro", "cost": 0, "texture": "res://assets/characters/poro.png"},
+    "pink": {"name": "Pink", "cost": 350, "texture": "res://assets/characters/poro_pink.png"},
+    "glases": {"name": "Glases", "cost": 300, "texture": "res://assets/characters/poro_glases.png"},
+    "green": {"name": "Green", "cost": 250, "texture": "res://assets/characters/poro_green.png"},
+}
+
+const BACKGROUNDS := {
+    "default": {"name": "Классика", "cost": 0, "texture": ""},
+    "arena": {"name": "Арена", "cost": 200, "texture": "res://assets/background/arena.svg"},
+}
+
 const UPGRADE_MAX := 10
 const UPGRADE_COST_BASE := 50
 const UPGRADE_COST_STEP := 50
 const BOOTS_BASE_SECONDS := 5.0
-const ROCKETBELT_BASE_HEIGHT := 250.0
-const ROCKETBELT_HEIGHT_PER_LEVEL := 179.2  # 7% of the original 2560 px launch
+const CULL_BASE_SECONDS := 20.0
+const CULL_SECONDS_PER_LEVEL := 5.0
+const ROCKETBELT_BASE_HEIGHT := 500.0
+const ROCKETBELT_HEIGHT_PER_LEVEL := 50.0
 
 var best_height: int = 0
 var total_coins: int = 0
 var selected_champion: String = "poro"
 var champions: Dictionary = {}
-var upgrades: Dictionary = {"boots": 0, "rocketbelt": 0}
+var upgrades: Dictionary = {"boots": 0, "rocketbelt": 0, "cull": 0}
+var owned_skins: Dictionary = {"default": true}
+var selected_skin: String = "default"
+var owned_backgrounds: Dictionary = {"default": true}
+var selected_background: String = "default"
 
 signal coins_changed(value: int)
 signal best_height_changed(value: int)
@@ -49,6 +68,20 @@ func load_progress() -> void:
     if levels is Dictionary:
         for id in upgrades.keys():
             upgrades[id] = clampi(int(levels.get(id, 0)), 0, UPGRADE_MAX)
+    var skins = config.get_value("skins", "owned", {})
+    if skins is Dictionary:
+        for id in SKINS.keys():
+            owned_skins[id] = bool(skins.get(id, id == "default"))
+    selected_skin = String(config.get_value("skins", "selected", "default"))
+    if not is_skin_owned(selected_skin):
+        selected_skin = "default"
+    var backgrounds = config.get_value("backgrounds", "owned", {})
+    if backgrounds is Dictionary:
+        for id in BACKGROUNDS.keys():
+            owned_backgrounds[id] = bool(backgrounds.get(id, id == "default"))
+    selected_background = String(config.get_value("backgrounds", "selected", "default"))
+    if not is_background_owned(selected_background):
+        selected_background = "default"
     var unlocks = config.get_value("champions", "unlocked", {})
     for id in champions.keys():
         var default_unlock: bool = champions[id].unlocked_by_default
@@ -67,6 +100,10 @@ func save_progress() -> void:
         unlocks[id] = champions[id].unlocked
     config.set_value("champions", "unlocked", unlocks)
     config.set_value("upgrades", "levels", upgrades)
+    config.set_value("skins", "owned", owned_skins)
+    config.set_value("skins", "selected", selected_skin)
+    config.set_value("backgrounds", "owned", owned_backgrounds)
+    config.set_value("backgrounds", "selected", selected_background)
     config.save(SAVE_PATH)
 
 func add_coins(amount: int) -> void:
@@ -118,5 +155,82 @@ func buy_upgrade(id: String) -> bool:
 func boots_seconds() -> float:
     return BOOTS_BASE_SECONDS + float(upgrade_level("boots"))
 
+func cull_seconds() -> float:
+    return CULL_BASE_SECONDS + CULL_SECONDS_PER_LEVEL * float(upgrade_level("cull"))
+
+## Level 0/1 -> x2, level 2/3 -> x3, level 4/5 -> x4 ... level 10 -> x7.
+func cull_multiplier() -> int:
+    return 2 + upgrade_level("cull") / 2
+
 func rocketbelt_height() -> float:
     return ROCKETBELT_BASE_HEIGHT + ROCKETBELT_HEIGHT_PER_LEVEL * float(upgrade_level("rocketbelt"))
+
+func skin_cost(id: String) -> int:
+    if SKINS.has(id):
+        return int(SKINS[id].cost)
+    return 0
+
+func skin_name(id: String) -> String:
+    if SKINS.has(id):
+        return String(SKINS[id].name)
+    return ""
+
+func skin_texture(id: String) -> Texture2D:
+    if SKINS.has(id):
+        return load(SKINS[id].texture) as Texture2D
+    return null
+
+func is_skin_owned(id: String) -> bool:
+    return SKINS.has(id) and bool(owned_skins.get(id, false))
+
+func buy_skin(id: String) -> bool:
+    if not SKINS.has(id) or is_skin_owned(id) or total_coins < skin_cost(id):
+        return false
+    total_coins -= skin_cost(id)
+    owned_skins[id] = true
+    selected_skin = id
+    coins_changed.emit(total_coins)
+    save_progress()
+    return true
+
+func select_skin(id: String) -> bool:
+    if not is_skin_owned(id):
+        return false
+    selected_skin = id
+    save_progress()
+    return true
+
+func background_cost(id: String) -> int:
+    if BACKGROUNDS.has(id):
+        return int(BACKGROUNDS[id].cost)
+    return 0
+
+func background_name(id: String) -> String:
+    if BACKGROUNDS.has(id):
+        return String(BACKGROUNDS[id].name)
+    return ""
+
+func background_texture(id: String) -> Texture2D:
+    if BACKGROUNDS.has(id) and String(BACKGROUNDS[id].texture) != "":
+        return load(BACKGROUNDS[id].texture) as Texture2D
+    return null
+
+func is_background_owned(id: String) -> bool:
+    return BACKGROUNDS.has(id) and bool(owned_backgrounds.get(id, false))
+
+func buy_background(id: String) -> bool:
+    if not BACKGROUNDS.has(id) or is_background_owned(id) or total_coins < background_cost(id):
+        return false
+    total_coins -= background_cost(id)
+    owned_backgrounds[id] = true
+    selected_background = id
+    coins_changed.emit(total_coins)
+    save_progress()
+    return true
+
+func select_background(id: String) -> bool:
+    if not is_background_owned(id):
+        return false
+    selected_background = id
+    save_progress()
+    return true

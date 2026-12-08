@@ -19,6 +19,7 @@ const TEXTURES := {
 @export var speed: float = 90.0
 
 @onready var sprite: Sprite2D = $Sprite2D
+@onready var head_hitbox: Area2D = $HeadHitbox
 
 var left_bound: float = 40.0
 var right_bound: float = 440.0
@@ -30,6 +31,14 @@ var dying: bool = false
 func _ready() -> void:
     sprite.texture = TEXTURES[enemy_type]
     body_entered.connect(_on_body_entered)
+    head_hitbox.body_entered.connect(_on_head_entered)
+    if enemy_type == Type.RAPTOR or enemy_type == Type.GROMP:
+        # A wider head sensor makes stomping these moving enemies much easier.
+        var big_shape := CircleShape2D.new()
+        big_shape.radius = 34.0
+        head_hitbox.get_node("CollisionShape2D").shape = big_shape
+    else:
+        head_hitbox.monitoring = false
 
 ## center_x/y: spawn point. patrol_range: half-width of the patrol zone.
 ## 0 range means the enemy stands still (Krag).
@@ -52,7 +61,7 @@ func _physics_process(delta: float) -> void:
         sprite.rotation = sin(elapsed * 8.0) * 0.08
     elif enemy_type == Type.GROMP:
         _patrol(delta)
-        sprite.scale.x = 0.09 if direction > 0.0 else -0.09
+        sprite.scale.x = -0.09 if direction > 0.0 else 0.09
 
 func _patrol(delta: float) -> void:
     if left_bound >= right_bound:
@@ -74,11 +83,23 @@ func _on_body_entered(body: Node2D) -> void:
         return
     var poro := body as Poro
     if poro != null and poro.velocity.y > 100.0 and poro.global_position.y < global_position.y - 18.0:
-        poro.bounce_from_enemy()
-        defeated.emit(enemy_type)
-        _die()
+        _stomp(poro)
     else:
         hit_enemy.emit()
+
+func _on_head_entered(body: Node2D) -> void:
+    if dying or not body.is_in_group("poro"):
+        return
+    var poro := body as Poro
+    if poro != null and poro.velocity.y > 0.0 and poro.global_position.y < global_position.y + 10.0:
+        _stomp(poro)
+
+func _stomp(poro: Poro) -> void:
+    if dying:
+        return
+    poro.bounce_from_enemy()
+    defeated.emit(enemy_type)
+    _die()
 
 func _die() -> void:
     Audio.play_sfx("stomp")

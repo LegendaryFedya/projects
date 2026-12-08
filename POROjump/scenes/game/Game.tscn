@@ -67,6 +67,24 @@ modulate = Color(0.6, 0.85, 1, 0.35)
 
 [node name="Enemies" type="Node2D" parent="World"]
 
+[node name="RecordLine" type="Node2D" parent="World"]
+visible = false
+
+[node name="Bar" type="ColorRect" parent="World/RecordLine"]
+offset_right = 480.0
+offset_top = -2.0
+offset_bottom = 2.0
+color = Color(0.95, 0.2, 0.25, 0.85)
+
+[node name="Label" type="Label" parent="World/RecordLine"]
+offset_left = 8.0
+offset_top = -30.0
+offset_right = 470.0
+offset_bottom = -6.0
+theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
+theme_override_font_sizes/font_size = 16
+text = "РЕКОРД"
+
 [node name="Camera2D" type="Camera2D" parent="."]
 enabled = true
 position = Vector2(360, 640)

@@ -14,6 +14,13 @@ const AIR_ACCEL := 1800.0
 const FRICTION := 3000.0
 const MAX_FALL_SPEED := 1400.0
 const WRAP_MARGIN := 32.0
+const ENEMY_BOUNCE_MULTIPLIER := 1.5
+const SKIN_TEXTURES := {
+    "default": preload("res://assets/characters/poro.png"),
+    "pink": preload("res://assets/characters/poro_pink.png"),
+    "glases": preload("res://assets/characters/poro_glases.png"),
+    "green": preload("res://assets/characters/poro_green.png"),
+}
 
 @onready var visual: Node2D = $Visual
 @onready var sprite: Sprite2D = $Visual/Sprite2D
@@ -27,6 +34,9 @@ var jump_tween: Tween = null
 
 func _ready() -> void:
     add_to_group("poro")
+    var id := GameState.selected_skin
+    if SKIN_TEXTURES.has(id):
+        sprite.texture = SKIN_TEXTURES[id]
 
 func _physics_process(delta: float) -> void:
     velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
@@ -90,7 +100,7 @@ func die() -> void:
 
 ## Called by enemies when Poro lands on their head.
 func bounce_from_enemy() -> void:
-    velocity.y = -JUMP_SPEED * jump_multiplier
+    velocity.y = -JUMP_SPEED * jump_multiplier * ENEMY_BOUNCE_MULTIPLIER
     was_on_floor = false
     _play_jump_effect()
 

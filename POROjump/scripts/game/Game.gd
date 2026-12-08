@@ -28,11 +28,15 @@ const MAX_PLATFORMS := 28
 const MAX_COINS := 16
 const MAX_ITEMS := 5
 const MAX_ENEMIES := 8
-const CULL_DURATION := 40.0
 const ROCKETBELT_INVINCIBLE := 3.0
 
 @onready var camera: Camera2D = $Camera2D
 @onready var hud: HUD = $HUD
+@onready var world: Node2D = $World
+@onready var sky: TextureRect = $Background/Sky
+@onready var record_line: Node2D = $World/RecordLine
+@onready var record_bar: ColorRect = $World/RecordLine/Bar
+@onready var record_label: Label = $World/RecordLine/Label
 @onready var platform_layer: Node2D = $World/Platforms
 @onready var coin_layer: Node2D = $World/Coins
 @onready var item_layer: Node2D = $World/Items
@@ -52,6 +56,10 @@ var coin_multiplier: int = 1
 var cull_time_left: float = 0.0
 var boots_time_left: float = 0.0
 
+var previous_best: int = 0
+var record_line_y: float = 0.0
+var record_crossed: bool = false
+
 func _ready() -> void:
     randomize()
     view_w = get_viewport_rect().size.x
@@ -69,6 +77,8 @@ func _ready() -> void:
     hud.update_coins(0)
     hud.update_total_coins(GameState.total_coins)
     hud.update_buffs(0.0, 0.0)
+    _setup_record_line()
+    _apply_background()
 
 func _physics_process(delta: float) -> void:
     if poro == null:
@@ -79,6 +89,8 @@ func _physics_process(delta: float) -> void:
     if new_height != height_m:
         height_m = new_height
         hud.update_height(height_m)
+
+    _update_record_line()
 
     _tick_buffs(delta)
 
@@ -105,6 +117,51 @@ func _tick_buffs(delta: float) -> void:
         if boots_time_left == 0.0:
             poro.jump_multiplier = 1.0
     hud.update_buffs(cull_time_left, boots_time_left, poro.invincible_time_left)
+
+func _setup_record_line() -> void:
+    previous_best = GameState.best_height
+    record_bar.offset_right = view_w
+    record_label.offset_right = view_w - 10.0
+    if previous_best <= 0:
+        record_line.visible = false
+        return
+    record_line_y = START_PLAYER_Y - float(previous_best * GameState.PIXELS_PER_METER)
+    record_line.global_position = Vector2(0.0, record_line_y)
+    record_label.text = "РЕКОРД: %d м" % previous_best
+    record_line.visible = false
+
+func _update_record_line() -> void:
+    if previous_best <= 0:
+        return
+    if height_m >= previous_best - 100:
+        record_line.visible = true
+    if not record_crossed and best_y <= record_line_y:
+        record_crossed = true
+        _play_confetti()
+
+func _play_confetti() -> void:
+    var colors := [
+        Color(1, 0.85, 0.4), Color(0.4, 0.9, 1), Color(1, 0.45, 0.6), Color(0.6, 1, 0.6),
+    ]
+    for i in range(12):
+        var piece := ColorRect.new()
+        piece.color = colors[i % colors.size()]
+        piece.size = Vector2(8.0, 8.0)
+        piece.position = Vector2(
+            poro.global_position.x + randf_range(-30.0, 30.0),
+            poro.global_position.y + randf_range(-20.0, 20.0)
+        )
+        world.add_child(piece)
+        var tween := create_tween()
+        tween.tween_property(piece, "position", piece.position + Vector2(randf_range(-90.0, 90.0), randf_range(90.0, 190.0)), 0.7)
+        tween.parallel().tween_property(piece, "rotation", randf_range(-4.0, 4.0), 0.7)
+        tween.parallel().tween_property(piece, "modulate:a", 0.0, 0.7)
+        tween.tween_callback(piece.queue_free)
+
+func _apply_background() -> void:
+    var texture := GameState.background_texture(GameState.selected_background)
+    if texture != null:
+        sky.texture = texture
 
 func _spawn_ground() -> void:
     var ground := GROUND_SCENE.instantiate() as Platform
@@ -168,9 +225,9 @@ func _spawn_item(position: Vector2, forced_type: int = -1) -> void:
         item.item_type = forced_type
     else:
         var roll := randf()
-        if roll < 0.05:
+        if roll < 1.0 / 3.0:
             item.item_type = Item.Type.ROCKETBELT
-        elif roll < 0.4:
+        elif roll < 2.0 / 3.0:
             item.item_type = Item.Type.CULL
         else:
             item.item_type = Item.Type.BOOTS
@@ -199,6 +256,7 @@ func _spawn_enemies(x: float, y: float, platform_type: int) -> void:
     elif enemy_type == Enemy.Type.GROMP:
         enemy.speed = 70.0
     enemy.hit_enemy.connect(_on_enemy_hit)
+    enemy.defeated.connect(_on_enemy_defeated)
     enemy_layer.add_child(enemy)
 
     # setup() needs the enemy inside the tree to read the viewport size.
@@ -236,7 +294,7 @@ func _on_poro_landed(_platform: Node) -> void:
 
 func _on_coin_collected(_coin: Coin) -> void:
     Audio.play_sfx("coin")
-    coins_this_run += 1
+    coins_this_run += coin_multiplier
     hud.update_coins(coins_this_run)
     GameState.add_coins(coin_multiplier)
     hud.update_total_coins(GameState.total_coins)
@@ -248,12 +306,21 @@ func _on_item_collected(item_type: int) -> void:
             poro.launch_up(GameState.rocketbelt_height())
             poro.set_invincible(ROCKETBELT_INVINCIBLE)
         Item.Type.CULL:
-            coin_multiplier = 2
-            cull_time_left = CULL_DURATION
+            coin_multiplier = GameState.cull_multiplier()
+            cull_time_left = GameState.cull_seconds()
         Item.Type.BOOTS:
-            poro.jump_multiplier = 2.0
+            poro.jump_multiplier = 1.5
             boots_time_left = GameState.boots_seconds()
     hud.update_buffs(cull_time_left, boots_time_left)
+
+func _on_enemy_defeated(enemy_type: int) -> void:
+    if enemy_type == Enemy.Type.KRAG:
+        return
+    Audio.play_sfx("coin")
+    coins_this_run += 5
+    hud.update_coins(coins_this_run)
+    GameState.add_coins(5)
+    hud.update_total_coins(GameState.total_coins)
 
 func _on_enemy_hit() -> void:
     if game_ended or poro.invincible_time_left > 0.0:
@@ -268,12 +335,14 @@ func _end_game(delay: float = 0.0) -> void:
     game_ended = true
     if poro != null:
         poro.control_enabled = false
+    var new_record := height_m > GameState.best_height
     GameState.report_height(height_m)
     hud.update_best(GameState.best_height)
     var stats := {
         "height": height_m,
         "coins": coins_this_run,
         "best": GameState.best_height,
+        "new_record": new_record,
     }
     # Wait for Poro's death fall so the overlay does not cover it.
     if delay > 0.0:

@@ -12,6 +12,7 @@ var game: Game = null
 var checks: int = 0
 var failures: Array[String] = []
 var over_emitted: bool = false
+var last_game_stats: Dictionary = {}
 
 func _ready() -> void:
     call_deferred("_run")
@@ -123,18 +124,22 @@ func _run() -> void:
     await _frames(2)
     _check(not game.game_ended, "invincibility blocks enemy damage")
 
-    # Cull doubles collected coins and lasts 40 seconds.
+    # Cull grants a timed coin bonus according to its upgrade level.
     game = _new_game()
     await _frames(2)
     _clear_layer(game.coin_layer)
     _clear_layer(game.item_layer)
     var coins_before_item := GameState.total_coins
+    var run_before_item := game.coins_this_run
+    var expected_cull: float = GameState.cull_seconds()
+    var expected_cull_mult: int = GameState.cull_multiplier()
     game._spawn_item(game.poro.global_position, Item.Type.CULL)
     await _frames(2)
-    _check(game.coin_multiplier == 2 and game.cull_time_left > 35.0, "cull doubles coins for 40 seconds")
+    _check(game.coin_multiplier == expected_cull_mult and game.cull_time_left > expected_cull - 0.5 and game.cull_time_left <= expected_cull, "cull uses upgraded duration and multiplier")
     game._spawn_coin(game.poro.global_position)
     await _frames(2)
-    _check(GameState.total_coins == coins_before_item + 2, "doubled coin value applied")
+    _check(GameState.total_coins == coins_before_item + expected_cull_mult, "coin pays the cull multiplier")
+    _check(game.coins_this_run == run_before_item + expected_cull_mult, "run counter shows multiplied coins too")
 
     # Boots doubles jump height for 5 seconds at level 0.
     game = _new_game()
@@ -142,11 +147,13 @@ func _run() -> void:
     _clear_layer(game.item_layer)
     game._spawn_item(game.poro.global_position, Item.Type.BOOTS)
     await _frames(2)
-    _check(game.poro.jump_multiplier == 2.0 and game.boots_time_left > 4.5 and game.boots_time_left <= 5.0, "boots double jump height for 5 seconds")
+    var expected_boots: float = GameState.boots_seconds()
+    _check(is_equal_approx(game.poro.jump_multiplier, 1.5) and game.boots_time_left > expected_boots - 0.5 and game.boots_time_left <= expected_boots, "boots raise jump by 1.5 for the upgraded duration")
 
     # Shop upgrades: costs, effects and purchase.
     var saved_boots := GameState.upgrade_level("boots")
     var saved_rocket := GameState.upgrade_level("rocketbelt")
+    var saved_cull := GameState.upgrade_level("cull")
     var saved_coins := GameState.total_coins
     GameState.upgrades["boots"] = 0
     GameState.upgrades["rocketbelt"] = 0
@@ -155,14 +162,50 @@ func _run() -> void:
     _check(GameState.upgrade_cost("boots") == 150, "each level adds 50 to the cost")
     _check(GameState.boots_seconds() == 7.0, "each boots level adds 1 second")
     GameState.upgrades["rocketbelt"] = 10
-    _check(is_equal_approx(GameState.rocketbelt_height(), 2042.0), "each rocketbelt level adds 7% height")
+    _check(is_equal_approx(GameState.rocketbelt_height(), 1000.0), "rocketbelt starts at 500 and gains 50 per level")
     GameState.total_coins = 1000
     GameState.upgrades["boots"] = 0
     var bought := GameState.buy_upgrade("boots")
     _check(bought and GameState.upgrade_level("boots") == 1 and GameState.total_coins == 950, "buying an upgrade spends coins")
+
+    GameState.upgrades["cull"] = 0
+    _check(is_equal_approx(GameState.cull_seconds(), 20.0) and GameState.cull_multiplier() == 2, "cull level 0 gives 20s and x2")
+    GameState.upgrades["cull"] = 2
+    _check(is_equal_approx(GameState.cull_seconds(), 30.0) and GameState.cull_multiplier() == 3, "cull level 2 gives 30s and x3")
+    GameState.upgrades["cull"] = 4
+    _check(is_equal_approx(GameState.cull_seconds(), 40.0) and GameState.cull_multiplier() == 4, "cull level 4 gives 40s and x4")
+    GameState.upgrades["cull"] = 10
+    _check(is_equal_approx(GameState.cull_seconds(), 70.0) and GameState.cull_multiplier() == 7, "cull level 10 gives 70s and x7")
+    GameState.total_coins = 1000
+    GameState.upgrades["cull"] = 0
+    var bought_cull := GameState.buy_upgrade("cull")
+    _check(bought_cull and GameState.upgrade_level("cull") == 1 and GameState.total_coins == 950, "buying cull upgrade spends coins")
+
     GameState.upgrades["boots"] = saved_boots
     GameState.upgrades["rocketbelt"] = saved_rocket
+    GameState.upgrades["cull"] = saved_cull
     GameState.total_coins = saved_coins
+    GameState.save_progress()
+
+    # Skins shop: prices, purchase and selection.
+    var saved_skin := GameState.selected_skin
+    var saved_owned: Dictionary = GameState.owned_skins.duplicate()
+    var saved_skin_coins := GameState.total_coins
+    GameState.total_coins = 1000
+    _check(GameState.skin_cost("pink") == 350 and GameState.skin_cost("glases") == 300 and GameState.skin_cost("green") == 250, "skin prices")
+    _check(GameState.buy_skin("pink") and GameState.selected_skin == "pink" and GameState.total_coins == 650, "buying a skin spends coins and equips it")
+    _check(GameState.skin_texture("pink") != null, "skin textures load")
+    _check(not GameState.buy_skin("pink"), "owned skins cannot be bought twice")
+    _check(GameState.select_skin("default") and GameState.selected_skin == "default", "owned skins can be re-equipped")
+    _check(GameState.select_skin("pink"), "pink skin can be equipped")
+    var skin_poro := (preload("res://scenes/player/Poro.tscn") as PackedScene).instantiate() as Poro
+    add_child(skin_poro)
+    _check(skin_poro.get_node("Visual/Sprite2D").texture == GameState.skin_texture("pink"), "Poro uses the selected skin")
+    remove_child(skin_poro)
+    skin_poro.free()
+    GameState.owned_skins = saved_owned
+    GameState.selected_skin = saved_skin
+    GameState.total_coins = saved_skin_coins
     GameState.save_progress()
 
     # Play button starts the game.
@@ -188,7 +231,9 @@ func _run() -> void:
     game.enemy_layer.add_child(stomp_enemy)
     stomp_enemy.enemy_type = Enemy.Type.GROMP
     stomp_enemy.hit_enemy.connect(game._on_enemy_hit)
+    stomp_enemy.defeated.connect(game._on_enemy_defeated)
     stomp_enemy.setup(view_width / 2.0, 600.0, 0.0)
+    var coins_before_stomp := GameState.total_coins
     poro = game.poro
     poro.global_position = Vector2(view_width / 2.0, 540.0)
     poro.velocity = Vector2(0.0, 500.0)
@@ -199,7 +244,10 @@ func _run() -> void:
             enemy_bounced = true
             break
     _check(enemy_bounced and not game.game_ended, "stomping an enemy bounces Poro")
+    _check(stomp_enemy.get_node("HeadHitbox/CollisionShape2D").shape.radius >= 30.0, "Gromp has a large head hitbox")
+    _check(absf(poro.velocity.y) >= Poro.JUMP_SPEED * 1.3, "enemy bounce is 1.5x higher")
     _check(is_instance_valid(stomp_enemy) and stomp_enemy.dying, "enemy plays death animation")
+    _check(GameState.total_coins == coins_before_stomp + 5, "killing Gromp awards 5 coins")
 
     # Krag kills on any contact, stomping included.
     game = _new_game()
@@ -281,9 +329,67 @@ func _run() -> void:
     _check(gromp_max - gromp_min > 30.0 and gromp_max - gromp_min < 100.0, "gromp walks corner to corner")
     gromp.direction = -1.0
     await _frames(2)
-    _check(gromp.get_node("Sprite2D").scale.x < 0.0, "gromp faces left when walking left")
+    _check(gromp.get_node("Sprite2D").scale.x > 0.0, "gromp faces left when walking left")
     remove_child(gromp)
     gromp.free()
+
+    # New-record flag reaches the game-over overlay.
+    game = _new_game()
+    await _frames(2)
+    var saved_best_record := GameState.best_height
+    GameState.best_height = 0
+    game.height_m = 123
+    last_game_stats = {}
+    game.game_over.connect(_capture_stats)
+    game._end_game()
+    _check(bool(last_game_stats.get("new_record", false)), "new record is reported to game over")
+    GameState.best_height = saved_best_record
+
+    # Past-record line appears and confetti fires when it is crossed.
+    var saved_best_line := GameState.best_height
+    GameState.best_height = 10
+    game = _new_game()
+    await _frames(2)
+    _check(game.previous_best == 10, "previous record is remembered")
+    game.height_m = 5
+    await _frames(2)
+    _check(game.record_line.visible, "record line is shown while approaching")
+    game.poro.global_position.y = game.record_line_y - 30.0
+    await _frames(3)
+    _check(game.record_crossed, "crossing the record triggers confetti")
+    GameState.best_height = saved_best_line
+
+    # Background shop.
+    var saved_bg := GameState.selected_background
+    var saved_bg_owned: Dictionary = GameState.owned_backgrounds.duplicate()
+    var saved_bg_coins := GameState.total_coins
+    GameState.total_coins = 1000
+    _check(GameState.background_cost("arena") == 200, "background costs 200")
+    _check(GameState.buy_background("arena") and GameState.selected_background == "arena" and GameState.total_coins == 800, "buying background spends coins")
+    _check(GameState.background_texture("arena") != null, "background texture loads")
+    GameState.owned_backgrounds = saved_bg_owned
+    GameState.selected_background = saved_bg
+    GameState.total_coins = saved_bg_coins
+    GameState.save_progress()
+
+    # Temporary cheat menu grants coins.
+    var cheat_main := (preload("res://scenes/main/Main.tscn") as PackedScene).instantiate() as Main
+    add_child(cheat_main)
+    await _frames(2)
+    var cheat_menu_main := cheat_main.get_node("UILayer/MainMenu") as MainMenu
+    var coins_before_cheat := GameState.total_coins
+    cheat_menu_main._toggle_cheat()
+    await _frames(2)
+    var cheat_panel := cheat_main.get_node("UILayer/MainMenu/CheatMenu") as CheatMenu
+    _check(cheat_panel != null, "F1 cheat menu opens")
+    cheat_panel.get_node("Panel/Add1000").pressed.emit()
+    await _frames(2)
+    _check(GameState.total_coins == coins_before_cheat + 1000, "cheat menu grants coins")
+    cheat_panel.get_node("Panel/CloseButton").pressed.emit()
+    await _frames(2)
+    _check(cheat_menu_main.cheat_menu == null, "cheat menu closes")
+    remove_child(cheat_main)
+    cheat_main.free()
 
     # Esc toggles pause through the Main controller.
     var main := (preload("res://scenes/main/Main.tscn") as PackedScene).instantiate() as Main
@@ -396,6 +502,9 @@ func _clear_layer(layer: Node2D) -> void:
 func _frames(count: int) -> void:
     for _i in count:
         await get_tree().physics_frame
+
+func _capture_stats(stats: Dictionary) -> void:
+    last_game_stats = stats
 
 func _check(condition: bool, name: String) -> void:
     checks += 1

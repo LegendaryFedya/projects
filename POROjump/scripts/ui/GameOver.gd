@@ -7,6 +7,7 @@ signal menu_pressed()
 @onready var height_label: Label = $Panel/HeightLabel
 @onready var coins_label: Label = $Panel/CoinsLabel
 @onready var best_label: Label = $Panel/BestLabel
+@onready var record_label: Label = $Panel/NewRecordLabel
 
 func _ready() -> void:
     Audio.play_sfx("gameover")
@@ -20,6 +21,7 @@ func setup(stats: Dictionary) -> void:
     height_label.text = "Высота: %d м" % int(stats.get("height", 0))
     coins_label.text = "Собрано монеток: %d" % int(stats.get("coins", 0))
     best_label.text = "Рекорд: %d м" % int(stats.get("best", 0))
+    record_label.visible = bool(stats.get("new_record", false))
 
 func _on_retry_pressed() -> void:
     Audio.play_sfx("click")
