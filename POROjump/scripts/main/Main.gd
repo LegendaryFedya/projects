@@ -64,7 +64,7 @@ func _clear() -> void:
 
 func show_menu() -> void:
     _clear()
-    Audio.play_music("menu")
+    Audio.play_music(GameState.music_track("menu"))
     var menu := MENU_SCENE.instantiate() as MainMenu
     menu.play_pressed.connect(start_game)
     ui_layer.add_child(menu)
@@ -73,7 +73,7 @@ func start_game() -> void:
     if current_game != null and not current_game.game_ended:
         return
     _clear()
-    Audio.play_music("game")
+    Audio.play_music(GameState.music_track("game"))
     current_game = GAME_SCENE.instantiate() as Game
     game_container.add_child(current_game)
     current_game.game_over.connect(_on_game_over)

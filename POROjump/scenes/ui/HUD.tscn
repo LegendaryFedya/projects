@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/HUD.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/ui/coin.png" id="2_coin"]
+[ext_resource type="Texture2D" path="res://assets/ui/gift.svg" id="2_coin"]
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_script")
@@ -41,9 +41,9 @@ text = "Рекорд: 0 м"
 [node name="CoinIcon" type="Sprite2D" parent="TopBar"]
 texture = ExtResource("2_coin")
 position = Vector2(295, 30)
-scale = Vector2(0.11, 0.11)
+scale = Vector2(0.45, 0.45)
 
-[node name="CoinsLabel" type="Label" parent="TopBar"]
+[node name="TotalLabel" type="Label" parent="TopBar"]
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -170.0
@@ -53,17 +53,6 @@ offset_bottom = 44.0
 theme_override_colors/font_color = Color(1, 0.87, 0.55, 1)
 theme_override_font_sizes/font_size = 21
 text = "Монеты: 0"
-
-[node name="TotalLabel" type="Label" parent="TopBar"]
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -170.0
-offset_top = 50.0
-offset_right = -8.0
-offset_bottom = 78.0
-theme_override_colors/font_color = Color(0.78, 0.86, 1, 1)
-theme_override_font_sizes/font_size = 16
-text = "Всего: 0"
 
 [node name="BuffLabel" type="Label" parent="."]
 anchor_right = 1.0

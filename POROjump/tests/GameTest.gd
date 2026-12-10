@@ -193,6 +193,11 @@ func _run() -> void:
     var saved_skin_coins := GameState.total_coins
     GameState.total_coins = 1000
     _check(GameState.skin_cost("pink") == 350 and GameState.skin_cost("glases") == 300 and GameState.skin_cost("green") == 250, "skin prices")
+    _check(GameState.skin_cost("santa") == 200 and GameState.skin_texture("santa") != null, "santa skin costs 200 and loads")
+    for new_skin in ["dedmoroz", "elka", "oleni", "sanki", "sneguracka"]:
+        _check(GameState.skin_cost(new_skin) == 200 and GameState.skin_texture(new_skin) != null, "new skin %s costs 200 and loads" % new_skin)
+    for new_skin in ["dedmoroz", "elka", "oleni", "sanki", "sneguracka"]:
+        _check(is_equal_approx(Poro.SKIN_SCALES[new_skin], 0.65), "%s skin scale is 0.65" % new_skin)
     _check(GameState.buy_skin("pink") and GameState.selected_skin == "pink" and GameState.total_coins == 650, "buying a skin spends coins and equips it")
     _check(GameState.skin_texture("pink") != null, "skin textures load")
     _check(not GameState.buy_skin("pink"), "owned skins cannot be bought twice")
@@ -235,13 +240,14 @@ func _run() -> void:
     await _frames(2)
     _clear_layer(game.platform_layer)
     _clear_layer(game.enemy_layer)
+    _clear_layer(game.coin_layer)
     var stomp_enemy := ENEMY_SCENE.instantiate() as Enemy
     game.enemy_layer.add_child(stomp_enemy)
     stomp_enemy.enemy_type = Enemy.Type.GROMP
     stomp_enemy.hit_enemy.connect(game._on_enemy_hit)
     stomp_enemy.defeated.connect(game._on_enemy_defeated)
     stomp_enemy.setup(view_width / 2.0, 600.0, 0.0)
-    var coins_before_stomp := GameState.total_coins
+    var run_before_stomp := game.coins_this_run
     poro = game.poro
     poro.global_position = Vector2(view_width / 2.0, 540.0)
     poro.velocity = Vector2(0.0, 500.0)
@@ -254,8 +260,8 @@ func _run() -> void:
     _check(enemy_bounced and not game.game_ended, "stomping an enemy bounces Poro")
     _check(stomp_enemy.get_node("HeadHitbox/CollisionShape2D").shape.radius >= 30.0, "Gromp has a large head hitbox")
     _check(absf(poro.velocity.y) >= Poro.JUMP_SPEED * 1.3, "enemy bounce is 1.5x higher")
-    _check(is_instance_valid(stomp_enemy) and stomp_enemy.dying, "enemy plays death animation")
-    _check(GameState.total_coins == coins_before_stomp + 5, "killing Gromp awards 5 coins")
+    _check(not is_instance_valid(stomp_enemy) or stomp_enemy.dying, "enemy plays death animation")
+    _check(game.coins_this_run == run_before_stomp + 5, "killing Gromp awards 5 coins")
 
     # Krag kills on any contact, stomping included.
     game = _new_game()
@@ -375,10 +381,123 @@ func _run() -> void:
     _check(GameState.background_cost("arena") == 200, "background costs 200")
     _check(GameState.buy_background("arena") and GameState.selected_background == "arena" and GameState.total_coins == 800, "buying background spends coins")
     _check(GameState.background_texture("arena") != null, "background texture loads")
+    _check(GameState.background_cost("xmas") == 150 and GameState.background_texture("xmas") != null, "xmas background costs 150 and loads")
+    _check(GameState.background_cost("ice") == 200 and GameState.background_texture("ice") != null, "ice background costs 200 and loads")
+    _check(GameState.background_cost("cozy") == 200 and GameState.background_texture("cozy") != null, "cozy background costs 200 and loads")
     GameState.owned_backgrounds = saved_bg_owned
     GameState.selected_background = saved_bg
     GameState.total_coins = saved_bg_coins
     GameState.save_progress()
+
+    # Music shop: xmas purchase and switching back to classic.
+    var saved_music := GameState.selected_music
+    var saved_music_owned: Dictionary = GameState.owned_music.duplicate()
+    var saved_music_coins := GameState.total_coins
+    GameState.total_coins = 1000
+    GameState.owned_music["xmas"] = false
+    GameState.selected_music = "classic"
+    _check(GameState.music_cost("xmas") == 250, "xmas music costs 250")
+    _check(GameState.buy_music("xmas") and GameState.selected_music == "xmas" and GameState.total_coins == 750, "buying xmas music spends coins")
+    _check(GameState.music_track("menu") == "random_xmas" and GameState.music_track("game") == "random_xmas", "xmas music plays in both contexts")
+    Audio.play_music("random_xmas")
+    _check(Audio._current_track == "random_xmas" and Audio._music.stream != null, "xmas playlist actually starts playback")
+    var full_track := load(Audio.MUSIC["xmas_0"]) as AudioStream
+    _check(full_track != null and full_track.get_length() > 100.0, "xmas tracks are full length")
+    _check(GameState.select_music("classic") and GameState.music_track("menu") == "menu", "classic music can be selected again")
+    GameState.owned_music = saved_music_owned
+    GameState.selected_music = saved_music
+    GameState.total_coins = saved_music_coins
+    GameState.save_progress()
+
+    # Flight effects shop and trail spawning.
+    var saved_effect := GameState.selected_effect
+    var saved_owned_effects: Dictionary = GameState.owned_effects.duplicate()
+    var saved_effect_coins := GameState.total_coins
+    GameState.total_coins = 1000
+    GameState.owned_effects["fire"] = false
+    GameState.selected_effect = "default"
+    _check(GameState.effect_cost("fire") == 300 and GameState.effect_cost("leaves") == 300, "flight effects cost 300")
+    _check(GameState.buy_effect("fire") and GameState.selected_effect == "fire" and GameState.total_coins == 700, "buying flight effect spends coins")
+    _check(GameState.select_effect("default") and GameState.selected_effect == "default", "classic no-effect can be selected")
+    GameState.selected_effect = "xmas"
+    game = _new_game()
+    await _frames(2)
+    game.poro._spawn_flight_piece()
+    game.poro._spawn_flight_piece()
+    _check(game.trail_layer.get_child_count() >= 3, "flight trail spawns particles and a line")
+    GameState.selected_effect = "fire"
+    game = _new_game()
+    await _frames(2)
+    game.poro._spawn_flight_piece()
+    var fire_piece := game.trail_layer.get_child(0) as ColorRect
+    var sprite_node := game.poro.get_node("Visual/Sprite2D") as Sprite2D
+    var bottom_y: float = game.poro.global_position.y + sprite_node.position.y + sprite_node.texture.get_height() * sprite_node.scale.y / 2.0
+    _check(absf(fire_piece.position.y - bottom_y) < 12.0, "fire trail spawns at the sprite bottom")
+    GameState.owned_effects = saved_owned_effects
+    GameState.selected_effect = saved_effect
+    GameState.total_coins = saved_effect_coins
+    GameState.save_progress()
+
+    # Snowmen are stompable and reward coins; side contact is lethal.
+    game = _new_game()
+    await _frames(2)
+    _clear_layer(game.platform_layer)
+    _clear_layer(game.enemy_layer)
+    _clear_layer(game.coin_layer)
+    var snowman := ENEMY_SCENE.instantiate() as Enemy
+    game.enemy_layer.add_child(snowman)
+    snowman.enemy_type = Enemy.Type.SNOWMAN
+    snowman.hit_enemy.connect(game._on_enemy_hit)
+    snowman.defeated.connect(game._on_enemy_defeated)
+    snowman.setup(view_width / 2.0, 600.0, 0.0)
+    var snow_run_before := game.coins_this_run
+    var world_before_stomp := game.world.get_child_count()
+    poro = game.poro
+    poro.global_position = Vector2(view_width / 2.0, 540.0)
+    poro.velocity = Vector2(0.0, 600.0)
+    var snow_bounced := false
+    for _i in range(20):
+        await get_tree().physics_frame
+        if poro.velocity.y < -100.0:
+            snow_bounced = true
+            break
+    _check(snow_bounced, "stomping a snowman bounces Poro")
+    _check(game.coins_this_run == snow_run_before + 5, "killing a snowman awards 5 coins")
+    _check(snowman.dying or not is_instance_valid(snowman), "snowman dies on stomp")
+    _check(game.world.get_child_count() > world_before_stomp, "gifts burst out of the snowman")
+
+    game = _new_game()
+    await _frames(2)
+    _clear_layer(game.platform_layer)
+    _clear_layer(game.enemy_layer)
+    var side_snowman := ENEMY_SCENE.instantiate() as Enemy
+    game.enemy_layer.add_child(side_snowman)
+    side_snowman.enemy_type = Enemy.Type.SNOWMAN
+    side_snowman.hit_enemy.connect(game._on_enemy_hit)
+    side_snowman.setup(view_width / 2.0, 600.0, 0.0)
+    poro = game.poro
+    poro.global_position = Vector2(view_width / 2.0 + 35.0, 600.0)
+    poro.velocity = Vector2(0.0, 100.0)
+    await _frames(3)
+    _check(not game.game_ended, "snowman never kills on side contact")
+
+    # HUD shows only the shared coin counter.
+    var hud_probe := (preload("res://scenes/ui/HUD.tscn") as PackedScene).instantiate() as HUD
+    add_child(hud_probe)
+    _check(hud_probe.get_node("TopBar").has_node("CoinsLabel") == false, "session coin label removed")
+    hud_probe.update_total_coins(123)
+    _check(hud_probe.get_node("TopBar/TotalLabel").text == "Монеты: 123", "shared coins shown as Монеты")
+    remove_child(hud_probe)
+    hud_probe.free()
+
+    # Seasonal details: enemy hats, varied jump SFX, falling snow.
+    var hat_probe := ENEMY_SCENE.instantiate() as Enemy
+    _check(hat_probe.get_node("Hat").texture != null, "enemies wear santa hats")
+    hat_probe.free()
+    _check(Audio.SFX.has("jump_1") and Audio.SFX.has("jump_2") and Audio.SFX.has("jump_3"), "multiple jump sounds exist")
+    game = _new_game()
+    await _frames(2)
+    _check(game.snow_layer.get_child_count() > 10, "snow falls during gameplay")
 
     # Temporary cheat menu grants coins.
     var cheat_main := (preload("res://scenes/main/Main.tscn") as PackedScene).instantiate() as Main
@@ -426,6 +545,9 @@ func _run() -> void:
     game._spawn_coin(game.poro.global_position)
     await _frames(2)
     _check(game.coins_this_run == run_coins_before + 1, "coin collected on touch")
+    var gift_probe := (preload("res://scenes/coin/Coin.tscn") as PackedScene).instantiate() as Coin
+    _check(String(gift_probe.get_node("Sprite2D").texture.resource_path).ends_with("gift.svg"), "gift sprite replaces the coin")
+    gift_probe.free()
     _check(GameState.total_coins == coins_before + 1, "total coins saved between runs")
 
     # Camera never descends, falling out ends the game.

@@ -67,6 +67,8 @@ modulate = Color(0.6, 0.85, 1, 0.35)
 
 [node name="Enemies" type="Node2D" parent="World"]
 
+[node name="Trail" type="Node2D" parent="World"]
+
 [node name="RecordLine" type="Node2D" parent="World"]
 visible = false
 
@@ -84,6 +86,9 @@ offset_bottom = -6.0
 theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
 theme_override_font_sizes/font_size = 16
 text = "РЕКОРД"
+
+[node name="SnowLayer" type="CanvasLayer" parent="."]
+layer = 6
 
 [node name="Camera2D" type="Camera2D" parent="."]
 enabled = true

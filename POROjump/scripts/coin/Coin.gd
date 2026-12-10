@@ -6,7 +6,7 @@ signal collected(coin: Coin)
 @onready var sprite: Sprite2D = $Sprite2D
 
 var phase: float = 0.0
-var base_scale: float = 0.14
+var base_scale: float = 0.55
 
 func _ready() -> void:
     phase = randf() * TAU

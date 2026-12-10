@@ -31,6 +31,7 @@ const MAX_ENEMIES := 8
 const ROCKETBELT_INVINCIBLE := 3.0
 
 @onready var camera: Camera2D = $Camera2D
+@onready var snow_layer: CanvasLayer = $SnowLayer
 @onready var hud: HUD = $HUD
 @onready var world: Node2D = $World
 @onready var sky: TextureRect = $Background/Sky
@@ -41,6 +42,7 @@ const ROCKETBELT_INVINCIBLE := 3.0
 @onready var coin_layer: Node2D = $World/Coins
 @onready var item_layer: Node2D = $World/Items
 @onready var enemy_layer: Node2D = $World/Enemies
+@onready var trail_layer: Node2D = $World/Trail
 @onready var player_layer: Node2D = $World/Player
 
 var poro: Poro = null
@@ -59,6 +61,7 @@ var boots_time_left: float = 0.0
 var previous_best: int = 0
 var record_line_y: float = 0.0
 var record_crossed: bool = false
+var game_snow: Array[Dictionary] = []
 
 func _ready() -> void:
     randomize()
@@ -69,16 +72,41 @@ func _ready() -> void:
     poro = PORO_SCENE.instantiate() as Poro
     poro.global_position = Vector2(view_w / 2.0, START_PLAYER_Y)
     player_layer.add_child(poro)
+    poro.trail_layer = trail_layer
     poro.landed.connect(_on_poro_landed)
     next_spawn_y = GROUND_Y - 150.0
     _generate_ahead()
     hud.update_height(0)
     hud.update_best(GameState.best_height)
-    hud.update_coins(0)
     hud.update_total_coins(GameState.total_coins)
     hud.update_buffs(0.0, 0.0)
     _setup_record_line()
     _apply_background()
+    _setup_game_snow()
+
+func _process(delta: float) -> void:
+    var view := get_viewport_rect().size
+    for flake in game_snow:
+        var piece: ColorRect = flake["node"]
+        piece.position.y += float(flake["speed"]) * delta
+        piece.position.x += sin(piece.position.y * 0.01 + float(flake["phase"])) * 0.4
+        if piece.position.y > view.y + 10.0:
+            piece.position.y = -10.0
+            piece.position.x = randf() * view.x
+
+func _setup_game_snow() -> void:
+    var view := get_viewport_rect().size
+    for child in snow_layer.get_children():
+        child.queue_free()
+    game_snow.clear()
+    for _i in range(26):
+        var piece := ColorRect.new()
+        piece.color = Color(1, 1, 1, randf_range(0.25, 0.7))
+        var size := randf_range(2.0, 5.0)
+        piece.size = Vector2(size, size)
+        piece.position = Vector2(randf() * view.x, randf() * view.y)
+        snow_layer.add_child(piece)
+        game_snow.append({"node": piece, "speed": randf_range(25.0, 70.0), "phase": randf() * TAU})
 
 func _physics_process(delta: float) -> void:
     if poro == null:
@@ -240,10 +268,12 @@ func _spawn_enemies(x: float, y: float, platform_type: int) -> void:
         return
     var roll := randf()
     var enemy_type := Enemy.Type.GROMP
-    if roll < 0.34:
+    if roll < 0.28:
         enemy_type = Enemy.Type.RAPTOR
-    elif roll < 0.67:
+    elif roll < 0.50:
         enemy_type = Enemy.Type.KRAG
+    elif roll > 0.72:
+        enemy_type = Enemy.Type.SNOWMAN
 
     # Raptor flies on its own; ground enemies never sit on a moving platform.
     if platform_type == 1 and enemy_type != Enemy.Type.RAPTOR:
@@ -262,7 +292,7 @@ func _spawn_enemies(x: float, y: float, platform_type: int) -> void:
     # setup() needs the enemy inside the tree to read the viewport size.
     if enemy_type == Enemy.Type.RAPTOR:
         enemy.setup(view_w / 2.0, y - randf_range(60.0, 120.0), view_w / 2.0 - 40.0)
-    elif enemy_type == Enemy.Type.KRAG:
+    elif enemy_type == Enemy.Type.KRAG or enemy_type == Enemy.Type.SNOWMAN:
         var spot: float = [-42.0, 0.0, 42.0].pick_random()
         enemy.setup(clampf(x + spot, 50.0, view_w - 50.0), y - 31.0, 0.0)
     else:
@@ -290,12 +320,27 @@ func _trim(layer: Node2D, maximum: int) -> void:
         layer.remove_child(layer.get_child(0))
 
 func _on_poro_landed(_platform: Node) -> void:
-    pass
+    _play_landing_snow()
+
+func _play_landing_snow() -> void:
+    for i in range(12):
+        var flake := ColorRect.new()
+        flake.color = Color(1, 1, 1, 0.9)
+        var size := randf_range(2.0, 6.0)
+        flake.size = Vector2(size, size)
+        flake.position = Vector2(
+            poro.global_position.x + randf_range(-18.0, 18.0),
+            poro.global_position.y + 20.0
+        )
+        world.add_child(flake)
+        var tween := create_tween()
+        tween.tween_property(flake, "position", flake.position + Vector2(randf_range(-48.0, 48.0), randf_range(-18.0, 30.0)), 0.45)
+        tween.parallel().tween_property(flake, "modulate:a", 0.0, 0.35)
+        tween.tween_callback(flake.queue_free)
 
 func _on_coin_collected(_coin: Coin) -> void:
     Audio.play_sfx("coin")
     coins_this_run += coin_multiplier
-    hud.update_coins(coins_this_run)
     GameState.add_coins(coin_multiplier)
     hud.update_total_coins(GameState.total_coins)
 
@@ -313,14 +358,35 @@ func _on_item_collected(item_type: int) -> void:
             boots_time_left = GameState.boots_seconds()
     hud.update_buffs(cull_time_left, boots_time_left)
 
-func _on_enemy_defeated(enemy_type: int) -> void:
+func _on_enemy_defeated(enemy_type: int, at: Vector2 = Vector2.ZERO) -> void:
     if enemy_type == Enemy.Type.KRAG:
         return
     Audio.play_sfx("coin")
     coins_this_run += 5
-    hud.update_coins(coins_this_run)
     GameState.add_coins(5)
     hud.update_total_coins(GameState.total_coins)
+    if enemy_type == Enemy.Type.SNOWMAN:
+        _spawn_gift_burst(at)
+
+func _spawn_gift_burst(at: Vector2) -> void:
+    var colors := [
+        Color(0.85, 0.2, 0.25), Color(1, 0.82, 0.35),
+        Color(0.2, 0.55, 0.85), Color(0.95, 0.45, 0.5),
+    ]
+    for i in range(7):
+        var gift := ColorRect.new()
+        gift.color = colors[i % colors.size()]
+        var size := randf_range(5.0, 9.0)
+        gift.size = Vector2(size, size)
+        gift.position = at + Vector2(randf_range(-8.0, 8.0), randf_range(-8.0, 8.0))
+        gift.rotation = randf_range(-0.6, 0.6)
+        world.add_child(gift)
+        var tween := create_tween()
+        tween.tween_property(gift, "position",
+            gift.position + Vector2(randf_range(-55.0, 55.0), randf_range(20.0, 70.0)), 0.55)
+        tween.parallel().tween_property(gift, "rotation", randf_range(-5.0, 5.0), 0.55)
+        tween.parallel().tween_property(gift, "modulate:a", 0.0, 0.55)
+        tween.tween_callback(gift.queue_free)
 
 func _on_enemy_hit() -> void:
     if game_ended or poro.invincible_time_left > 0.0:

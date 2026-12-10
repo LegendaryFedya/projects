@@ -4,15 +4,16 @@ class_name Enemy
 ## Enemy with three behaviours. Landing on the head kills it and bounces Poro;
 ## touching it from the side or below ends the game.
 
-enum Type { RAPTOR, KRAG, GROMP }
+enum Type { RAPTOR, KRAG, GROMP, SNOWMAN }
 
 signal hit_enemy()
-signal defeated(enemy_type: int)
+signal defeated(enemy_type: int, at: Vector2)
 
 const TEXTURES := {
     Type.RAPTOR: preload("res://enemis/raptor.png"),
     Type.KRAG: preload("res://enemis/Krag.png"),
     Type.GROMP: preload("res://enemis/gromp.png"),
+    Type.SNOWMAN: preload("res://assets/enemies/snowman.svg"),
 }
 
 @export var enemy_type: Type = Type.KRAG
@@ -30,9 +31,14 @@ var dying: bool = false
 
 func _ready() -> void:
     sprite.texture = TEXTURES[enemy_type]
+    if enemy_type == Type.SNOWMAN:
+        sprite.scale = Vector2(0.5, 0.5)
+        var body_shape := CircleShape2D.new()
+        body_shape.radius = 26.0
+        get_node("CollisionShape2D").shape = body_shape
     body_entered.connect(_on_body_entered)
     head_hitbox.body_entered.connect(_on_head_entered)
-    if enemy_type == Type.RAPTOR or enemy_type == Type.GROMP:
+    if enemy_type == Type.RAPTOR or enemy_type == Type.GROMP or enemy_type == Type.SNOWMAN:
         # A wider head sensor makes stomping these moving enemies much easier.
         var big_shape := CircleShape2D.new()
         big_shape.radius = 34.0
@@ -77,6 +83,12 @@ func _patrol(delta: float) -> void:
 func _on_body_entered(body: Node2D) -> void:
     if dying or not body.is_in_group("poro"):
         return
+    # Snowman never hurts Poro - it is only a coin piñata for head stomps.
+    if enemy_type == Type.SNOWMAN:
+        var snow_poro := body as Poro
+        if snow_poro != null and snow_poro.velocity.y > 100.0 and snow_poro.global_position.y < global_position.y - 18.0:
+            _stomp(snow_poro)
+        return
     # Krag kills on any contact, stomping included.
     if enemy_type == Type.KRAG:
         hit_enemy.emit()
@@ -98,7 +110,7 @@ func _stomp(poro: Poro) -> void:
     if dying:
         return
     poro.bounce_from_enemy()
-    defeated.emit(enemy_type)
+    defeated.emit(enemy_type, global_position)
     _die()
 
 func _die() -> void:

@@ -12,15 +12,34 @@ const CHAMPION_RESOURCES := {
 const PIXELS_PER_METER := 10.0
 
 const SKINS := {
-    "default": {"name": "Poro", "cost": 0, "texture": "res://assets/characters/poro.png"},
+    "default": {"name": "Poro", "cost": 0, "texture": "res://skins/DefaultPoro.png"},
     "pink": {"name": "Pink", "cost": 350, "texture": "res://assets/characters/poro_pink.png"},
     "glases": {"name": "Glases", "cost": 300, "texture": "res://assets/characters/poro_glases.png"},
     "green": {"name": "Green", "cost": 250, "texture": "res://assets/characters/poro_green.png"},
+    "santa": {"name": "PoroSanta", "cost": 200, "texture": "res://skins/PoroSanta.png"},
+    "dedmoroz": {"name": "Дед Мороз", "cost": 200, "texture": "res://assets/characters/poro_dedmoroz.png"},
+    "elka": {"name": "Ёлка", "cost": 200, "texture": "res://assets/characters/poro_elka.png"},
+    "oleni": {"name": "Олени", "cost": 200, "texture": "res://assets/characters/poro_oleni.png"},
+    "sanki": {"name": "Санки", "cost": 200, "texture": "res://assets/characters/poro_sanki.png"},
+    "sneguracka": {"name": "Снегурка", "cost": 200, "texture": "res://assets/characters/poro_sneguracka.png"},
 }
 
 const BACKGROUNDS := {
     "default": {"name": "Классика", "cost": 0, "texture": ""},
     "arena": {"name": "Арена", "cost": 200, "texture": "res://assets/background/arena.svg"},
+    "xmas": {"name": "Новогодний", "cost": 150, "texture": "res://assets/background/xmas.svg"},
+    "ice": {"name": "Ледяной", "cost": 200, "texture": "res://assets/background/ice.svg"},
+    "cozy": {"name": "Уютный дом", "cost": 200, "texture": "res://assets/background/cozy.svg"},
+}
+const MUSIC := {
+    "classic": {"name": "Классическая музыка", "cost": 0},
+    "xmas": {"name": "Новогодняя музыка", "cost": 250},
+}
+const FLIGHT_EFFECTS := {
+    "default": {"name": "Без эффекта", "cost": 0},
+    "xmas": {"name": "Новогодний шлейф", "cost": 300},
+    "fire": {"name": "Огненный шлейф", "cost": 300},
+    "leaves": {"name": "Листовой шлейф", "cost": 300},
 }
 
 const UPGRADE_MAX := 10
@@ -41,6 +60,10 @@ var owned_skins: Dictionary = {"default": true}
 var selected_skin: String = "default"
 var owned_backgrounds: Dictionary = {"default": true}
 var selected_background: String = "default"
+var owned_music: Dictionary = {"classic": true}
+var selected_music: String = "classic"
+var owned_effects: Dictionary = {"default": true}
+var selected_effect: String = "default"
 
 signal coins_changed(value: int)
 signal best_height_changed(value: int)
@@ -82,6 +105,20 @@ func load_progress() -> void:
     selected_background = String(config.get_value("backgrounds", "selected", "default"))
     if not is_background_owned(selected_background):
         selected_background = "default"
+    var music = config.get_value("music", "owned", {})
+    if music is Dictionary:
+        for id in MUSIC.keys():
+            owned_music[id] = bool(music.get(id, id == "classic"))
+    selected_music = String(config.get_value("music", "selected", "classic"))
+    if not is_music_owned(selected_music):
+        selected_music = "classic"
+    var effects = config.get_value("effects", "owned", {})
+    if effects is Dictionary:
+        for id in FLIGHT_EFFECTS.keys():
+            owned_effects[id] = bool(effects.get(id, id == "default"))
+    selected_effect = String(config.get_value("effects", "selected", "default"))
+    if not is_effect_owned(selected_effect):
+        selected_effect = "default"
     var unlocks = config.get_value("champions", "unlocked", {})
     for id in champions.keys():
         var default_unlock: bool = champions[id].unlocked_by_default
@@ -104,6 +141,10 @@ func save_progress() -> void:
     config.set_value("skins", "selected", selected_skin)
     config.set_value("backgrounds", "owned", owned_backgrounds)
     config.set_value("backgrounds", "selected", selected_background)
+    config.set_value("music", "owned", owned_music)
+    config.set_value("music", "selected", selected_music)
+    config.set_value("effects", "owned", owned_effects)
+    config.set_value("effects", "selected", selected_effect)
     config.save(SAVE_PATH)
 
 func add_coins(amount: int) -> void:
@@ -232,5 +273,70 @@ func select_background(id: String) -> bool:
     if not is_background_owned(id):
         return false
     selected_background = id
+    save_progress()
+    return true
+
+func music_cost(id: String) -> int:
+    if MUSIC.has(id):
+        return int(MUSIC[id].cost)
+    return 0
+
+func music_name(id: String) -> String:
+    if MUSIC.has(id):
+        return String(MUSIC[id].name)
+    return ""
+
+func is_music_owned(id: String) -> bool:
+    return MUSIC.has(id) and bool(owned_music.get(id, false))
+
+func buy_music(id: String) -> bool:
+    if not MUSIC.has(id) or is_music_owned(id) or total_coins < music_cost(id):
+        return false
+    total_coins -= music_cost(id)
+    owned_music[id] = true
+    selected_music = id
+    coins_changed.emit(total_coins)
+    save_progress()
+    return true
+
+func select_music(id: String) -> bool:
+    if not is_music_owned(id):
+        return false
+    selected_music = id
+    save_progress()
+    return true
+
+func music_track(context: String) -> String:
+    if selected_music == "xmas":
+        return "random_xmas"
+    return context
+
+func effect_cost(id: String) -> int:
+    if FLIGHT_EFFECTS.has(id):
+        return int(FLIGHT_EFFECTS[id].cost)
+    return 0
+
+func effect_name(id: String) -> String:
+    if FLIGHT_EFFECTS.has(id):
+        return String(FLIGHT_EFFECTS[id].name)
+    return ""
+
+func is_effect_owned(id: String) -> bool:
+    return FLIGHT_EFFECTS.has(id) and bool(owned_effects.get(id, false))
+
+func buy_effect(id: String) -> bool:
+    if not FLIGHT_EFFECTS.has(id) or is_effect_owned(id) or total_coins < effect_cost(id):
+        return false
+    total_coins -= effect_cost(id)
+    owned_effects[id] = true
+    selected_effect = id
+    coins_changed.emit(total_coins)
+    save_progress()
+    return true
+
+func select_effect(id: String) -> bool:
+    if not is_effect_owned(id):
+        return false
+    selected_effect = id
     save_progress()
     return true

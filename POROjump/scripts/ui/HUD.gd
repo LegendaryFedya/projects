@@ -3,7 +3,6 @@ class_name HUD
 
 @onready var height_label: Label = $TopBar/HeightLabel
 @onready var best_label: Label = $TopBar/BestLabel
-@onready var coins_label: Label = $TopBar/CoinsLabel
 @onready var total_label: Label = $TopBar/TotalLabel
 @onready var buff_label: Label = $BuffLabel
 
@@ -16,11 +15,8 @@ func update_height(value: int) -> void:
 func update_best(value: int) -> void:
     best_label.text = "Рекорд: %d м" % value
 
-func update_coins(value: int) -> void:
-    coins_label.text = "Монеты: %d" % value
-
 func update_total_coins(value: int) -> void:
-    total_label.text = "Всего: %d" % value
+    total_label.text = "Монеты: %d" % value
 
 func update_buffs(cull_seconds: float, boots_seconds: float, invincible_seconds: float = 0.0) -> void:
     var parts: Array[String] = []

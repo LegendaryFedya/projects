@@ -5,6 +5,7 @@ signal play_pressed()
 
 const CHEAT_SCENE := preload("res://scenes/ui/CheatMenu.tscn")
 const CLASSIC_BACKGROUND_PREVIEW := preload("res://assets/background/map.png")
+const XMAS_MENU_BACKGROUND := preload("res://assets/background/xmas_menu.svg")
 
 @onready var best_label: Label = $Content/BestLabel
 @onready var coins_label: Label = $Content/TotalCoinsLabel
@@ -17,9 +18,11 @@ const CLASSIC_BACKGROUND_PREVIEW := preload("res://assets/background/map.png")
 @onready var shop_coins: Label = $Shop/Coins
 @onready var shop_scroll: ScrollContainer = $Shop/Scroll
 @onready var shop_content: VBoxContainer = $Shop/Scroll/Content
+@onready var snow: Node2D = $Snow
 
 var started: bool = false
 var cheat_menu: CheatMenu = null
+var snowflakes: Array[Dictionary] = []
 
 func _ready() -> void:
     var shift: float = ($Content.get_viewport_rect().size.x - 480.0) / 2.0
@@ -35,6 +38,8 @@ func _ready() -> void:
     best_label.text = "Лучший результат: %d м" % GameState.best_height
     coins_label.text = "Всего монеток: %d" % GameState.total_coins
     _update_menu_skin()
+    _apply_seasonal_theme()
+    _setup_snow()
     $Content/PlayButton.pressed.connect(_on_play_pressed)
     $Content/ShopButton.pressed.connect(_open_shop)
     $Content/SettingsButton.pressed.connect(_open_settings)
@@ -97,7 +102,40 @@ func _close_shop() -> void:
     shop_root.visible = false
     _update_menu_coins()
     _update_menu_skin()
+    _apply_seasonal_theme()
     $Content/ShopButton.grab_focus()
+
+func _process(delta: float) -> void:
+    if snowflakes.is_empty():
+        return
+    for flake in snowflakes:
+        var piece: ColorRect = flake["node"]
+        piece.position.y += float(flake["speed"]) * delta
+        piece.position.x += sin(piece.position.y * 0.01 + float(flake["phase"])) * 0.3
+        if piece.position.y > $Content.get_viewport_rect().size.y + 10.0:
+            piece.position.y = -10.0
+            piece.position.x = randf() * $Content.get_viewport_rect().size.x
+
+func _setup_snow() -> void:
+    for child in snow.get_children():
+        child.queue_free()
+    snowflakes.clear()
+    for _i in range(40):
+        var piece := ColorRect.new()
+        piece.color = Color(1, 1, 1, randf_range(0.35, 0.85))
+        var size := randf_range(2.0, 5.0)
+        piece.size = Vector2(size, size)
+        piece.position = Vector2(randf() * $Content.get_viewport_rect().size.x, randf() * $Content.get_viewport_rect().size.y)
+        snow.add_child(piece)
+        snowflakes.append({"node": piece, "speed": randf_range(20.0, 55.0), "phase": randf() * TAU})
+
+func _apply_seasonal_theme() -> void:
+    var xmas: bool = GameState.selected_music == "xmas" or GameState.selected_background == "xmas"
+    $Cover.texture = XMAS_MENU_BACKGROUND
+    $Cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    $Cover.modulate = Color(1, 1, 1, 1)
+    $Background.color = Color(0.03, 0.08, 0.16, 0.25) if xmas else Color(0.01, 0.03, 0.09, 0.45)
+    $Shop.color = Color(0.02, 0.05, 0.10, 0.985) if xmas else Color(0.01, 0.03, 0.09, 0.985)
 
 func _update_menu_skin() -> void:
     var texture := GameState.skin_texture(GameState.selected_skin)
@@ -121,6 +159,12 @@ func _rebuild_shop() -> void:
     _add_section("ФОН ИГРЫ")
     for id in GameState.BACKGROUNDS.keys():
         _add_background_card(id)
+    _add_section("МУЗЫКА")
+    for id in GameState.MUSIC.keys():
+        _add_music_card(id)
+    _add_section("ЭФФЕКТЫ ПОЛЁТА")
+    for id in GameState.FLIGHT_EFFECTS.keys():
+        _add_effect_card(id)
 
 func _add_section(title: String) -> void:
     var label := Label.new()
@@ -274,6 +318,45 @@ func _add_background_card(id: String) -> void:
         row.add_child(_action_button("КУПИТЬ",
             GameState.total_coins >= GameState.background_cost(id), _on_background_pressed.bind(id)))
 
+func _add_music_card(id: String) -> void:
+    var row := _make_card()
+    var note := Label.new()
+    note.text = "♪"
+    note.add_theme_font_size_override("font_size", 30)
+    note.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
+    note.custom_minimum_size = Vector2(56, 56)
+    note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    row.add_child(note)
+    var owned := GameState.is_music_owned(id)
+    var selected := GameState.selected_music == id
+    var info := "Цена: %d монет" % GameState.music_cost(id)
+    if selected:
+        info = "Выбрано"
+    elif owned:
+        info = "Куплено"
+    row.add_child(_text_column(GameState.music_name(id), info))
+    if selected:
+        row.add_child(_action_button("ВЫБРАНО", false, Callable()))
+    elif owned:
+        row.add_child(_action_button("ВЫБРАТЬ", true, _on_music_pressed.bind(id)))
+    else:
+        row.add_child(_action_button("КУПИТЬ",
+            GameState.total_coins >= GameState.music_cost(id), _on_music_pressed.bind(id)))
+
+func _on_music_pressed(id: String) -> void:
+    var ok := false
+    if GameState.is_music_owned(id):
+        ok = GameState.select_music(id)
+    else:
+        ok = GameState.buy_music(id)
+    Audio.play_sfx("powerup" if ok else "click")
+    if ok:
+        Audio.play_music(GameState.music_track("menu"))
+    _apply_seasonal_theme()
+    _update_menu_coins()
+    _rebuild_shop.call_deferred()
+
 func _buy_upgrade(id: String) -> void:
     if GameState.buy_upgrade(id):
         Audio.play_sfx("powerup")
@@ -295,6 +378,43 @@ func _on_background_pressed(id: String) -> void:
         ok = GameState.select_background(id)
     else:
         ok = GameState.buy_background(id)
+    Audio.play_sfx("powerup" if ok else "click")
+    _apply_seasonal_theme()
+    _update_menu_coins()
+    _rebuild_shop.call_deferred()
+
+func _add_effect_card(id: String) -> void:
+    var row := _make_card()
+    var icon := Label.new()
+    icon.text = "✦"
+    icon.add_theme_font_size_override("font_size", 26)
+    icon.add_theme_color_override("font_color", Color(0.62, 0.88, 1.0))
+    icon.custom_minimum_size = Vector2(56, 56)
+    icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    row.add_child(icon)
+    var owned := GameState.is_effect_owned(id)
+    var selected := GameState.selected_effect == id
+    var info := "Цена: %d монет" % GameState.effect_cost(id)
+    if selected:
+        info = "Выбрано"
+    elif owned:
+        info = "Куплено"
+    row.add_child(_text_column(GameState.effect_name(id), info))
+    if selected:
+        row.add_child(_action_button("ВЫБРАНО", false, Callable()))
+    elif owned:
+        row.add_child(_action_button("ВЫБРАТЬ", true, _on_effect_pressed.bind(id)))
+    else:
+        row.add_child(_action_button("КУПИТЬ",
+            GameState.total_coins >= GameState.effect_cost(id), _on_effect_pressed.bind(id)))
+
+func _on_effect_pressed(id: String) -> void:
+    var ok := false
+    if GameState.is_effect_owned(id):
+        ok = GameState.select_effect(id)
+    else:
+        ok = GameState.buy_effect(id)
     Audio.play_sfx("powerup" if ok else "click")
     _update_menu_coins()
     _rebuild_shop.call_deferred()
