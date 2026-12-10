@@ -389,7 +389,6 @@ func _run() -> void:
     GameState.total_coins = saved_bg_coins
     GameState.save_progress()
 
-<<<<<<< HEAD
     # Music shop: xmas purchase and switching back to classic.
     var saved_music := GameState.selected_music
     var saved_music_owned: Dictionary = GameState.owned_music.duplicate()
@@ -500,10 +499,7 @@ func _run() -> void:
     await _frames(2)
     _check(game.snow_layer.get_child_count() > 10, "snow falls during gameplay")
 
-    # Temporary cheat menu grants coins.
-=======
     # Cheat menu is not reachable in the release build.
->>>>>>> d5085e5db10cf0885953e99701432a60b62ff9f6
     var cheat_main := (preload("res://scenes/main/Main.tscn") as PackedScene).instantiate() as Main
     add_child(cheat_main)
     await _frames(2)

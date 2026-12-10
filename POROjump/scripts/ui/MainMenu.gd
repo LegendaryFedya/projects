@@ -17,17 +17,11 @@ const XMAS_MENU_BACKGROUND := preload("res://assets/background/xmas_menu.svg")
 @onready var shop_coins: Label = $Shop/Coins
 @onready var shop_scroll: ScrollContainer = $Shop/Scroll
 @onready var shop_content: VBoxContainer = $Shop/Scroll/Content
-<<<<<<< HEAD
 @onready var snow: Node2D = $Snow
-
-var started: bool = false
-var cheat_menu: CheatMenu = null
-var snowflakes: Array[Dictionary] = []
-=======
 @onready var reset_confirm: ColorRect = $ResetConfirm
 
 var started: bool = false
->>>>>>> d5085e5db10cf0885953e99701432a60b62ff9f6
+var snowflakes: Array[Dictionary] = []
 
 func _ready() -> void:
     var shift: float = ($Content.get_viewport_rect().size.x - 480.0) / 2.0
