@@ -158,6 +158,21 @@ func report_height(height: int) -> void:
         best_height_changed.emit(best_height)
         save_progress()
 
+## Wipes coins, record, upgrades, purchases and champion unlocks.
+func reset_progress() -> void:
+    best_height = 0
+    total_coins = 0
+    selected_champion = "poro"
+    upgrades = {"boots": 0, "rocketbelt": 0, "cull": 0}
+    owned_skins = {"default": true}
+    selected_skin = "default"
+    owned_backgrounds = {"default": true}
+    selected_background = "default"
+    _apply_defaults()
+    coins_changed.emit(total_coins)
+    best_height_changed.emit(best_height)
+    save_progress()
+
 func pixels_to_height(pixels: float) -> int:
     return maxi(0, int(floor(pixels / PIXELS_PER_METER)))
 

@@ -3,7 +3,6 @@ class_name MainMenu
 
 signal play_pressed()
 
-const CHEAT_SCENE := preload("res://scenes/ui/CheatMenu.tscn")
 const CLASSIC_BACKGROUND_PREVIEW := preload("res://assets/background/map.png")
 const XMAS_MENU_BACKGROUND := preload("res://assets/background/xmas_menu.svg")
 
@@ -18,11 +17,17 @@ const XMAS_MENU_BACKGROUND := preload("res://assets/background/xmas_menu.svg")
 @onready var shop_coins: Label = $Shop/Coins
 @onready var shop_scroll: ScrollContainer = $Shop/Scroll
 @onready var shop_content: VBoxContainer = $Shop/Scroll/Content
+<<<<<<< HEAD
 @onready var snow: Node2D = $Snow
 
 var started: bool = false
 var cheat_menu: CheatMenu = null
 var snowflakes: Array[Dictionary] = []
+=======
+@onready var reset_confirm: ColorRect = $ResetConfirm
+
+var started: bool = false
+>>>>>>> d5085e5db10cf0885953e99701432a60b62ff9f6
 
 func _ready() -> void:
     var shift: float = ($Content.get_viewport_rect().size.x - 480.0) / 2.0
@@ -44,8 +49,10 @@ func _ready() -> void:
     $Content/ShopButton.pressed.connect(_open_shop)
     $Content/SettingsButton.pressed.connect(_open_settings)
     $Content/ExitButton.pressed.connect(_on_exit_pressed)
-    $Content/CheatButton.pressed.connect(_toggle_cheat)
     $Settings/BackButton.pressed.connect(_close_settings)
+    $Settings/ResetButton.pressed.connect(_open_reset_dialog)
+    $ResetConfirm/Card/ResetButton.pressed.connect(_on_reset_confirmed)
+    $ResetConfirm/Card/Cancel.pressed.connect(_close_reset_dialog)
     $Shop/BackButton.pressed.connect(_close_shop)
     music_slider.value = Audio.music_volume
     sfx_slider.value = Audio.sfx_volume
@@ -56,10 +63,9 @@ func _ready() -> void:
 
 ## Fallback input: works even if the Control button does not receive the click.
 func _unhandled_input(event: InputEvent) -> void:
-    if event is InputEventKey and event.pressed and event.keycode == KEY_F1:
-        _toggle_cheat()
-        return
-    if cheat_menu != null:
+    if reset_confirm.visible:
+        if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+            _close_reset_dialog()
         return
     if shop_root.visible:
         if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
@@ -80,7 +86,7 @@ func _unhandled_input(event: InputEvent) -> void:
         _on_play_pressed()
 
 func _on_play_pressed() -> void:
-    if started or settings_root.visible or shop_root.visible or cheat_menu != null:
+    if started or settings_root.visible or shop_root.visible:
         return
     Audio.play_sfx("click")
     started = true
@@ -222,10 +228,22 @@ func _text_column(title: String, info: String, level: String = "") -> VBoxContai
     column.add_child(info_label)
     return column
 
-func _button_style(disabled: bool) -> StyleBoxFlat:
+func _button_style(enabled: bool, hover: bool = false, pressed: bool = false) -> StyleBoxFlat:
     var style := StyleBoxFlat.new()
-    style.bg_color = Color(0.06, 0.09, 0.14, 0.9) if disabled else Color(0.02, 0.13, 0.22, 0.96)
-    style.border_color = Color(0.45, 0.45, 0.5, 0.6) if disabled else Color(0.78, 0.65, 0.38)
+    if not enabled:
+        style.bg_color = Color(0.06, 0.09, 0.14, 0.9)
+        style.border_color = Color(0.45, 0.45, 0.5, 0.6)
+    elif pressed:
+        style.bg_color = Color(0.1, 0.4, 0.58, 1)
+        style.border_color = Color(0.62, 0.88, 1)
+    elif hover:
+        style.bg_color = Color(0.07, 0.3, 0.45, 0.98)
+        style.border_color = Color(1, 0.86, 0.52)
+        style.shadow_color = Color(1, 0.85, 0.5, 0.3)
+        style.shadow_size = 8
+    else:
+        style.bg_color = Color(0.02, 0.13, 0.22, 0.96)
+        style.border_color = Color(0.78, 0.65, 0.38)
     style.set_border_width_all(2)
     style.set_corner_radius_all(8)
     style.content_margin_left = 8
@@ -241,11 +259,15 @@ func _action_button(text: String, enabled: bool, action: Callable) -> Button:
     button.custom_minimum_size = Vector2(112, 40)
     button.add_theme_font_size_override("font_size", 13)
     button.add_theme_color_override("font_color", Color(1, 0.88, 0.58))
+    button.add_theme_color_override("font_pressed_color", Color(1, 1, 1))
     button.add_theme_color_override("font_disabled_color", Color(0.55, 0.58, 0.64))
-    button.add_theme_stylebox_override("normal", _button_style(not enabled))
-    button.add_theme_stylebox_override("hover", _button_style(not enabled))
-    button.add_theme_stylebox_override("pressed", _button_style(not enabled))
-    button.add_theme_stylebox_override("disabled", _button_style(true))
+    button.add_theme_stylebox_override("normal", _button_style(enabled))
+    button.add_theme_stylebox_override("hover", _button_style(enabled, true))
+    button.add_theme_stylebox_override("pressed", _button_style(enabled, false, true))
+    var focus_style := _button_style(enabled, true)
+    focus_style.draw_center = false
+    button.add_theme_stylebox_override("focus", focus_style)
+    button.add_theme_stylebox_override("disabled", _button_style(false))
     if action.is_valid():
         button.pressed.connect(action)
     return button
@@ -419,22 +441,6 @@ func _on_effect_pressed(id: String) -> void:
     _update_menu_coins()
     _rebuild_shop.call_deferred()
 
-func _toggle_cheat() -> void:
-    if cheat_menu != null:
-        _close_cheat()
-        return
-    cheat_menu = CHEAT_SCENE.instantiate() as CheatMenu
-    cheat_menu.closed.connect(_close_cheat)
-    add_child(cheat_menu)
-
-func _close_cheat() -> void:
-    if cheat_menu == null:
-        return
-    remove_child(cheat_menu)
-    cheat_menu.queue_free()
-    cheat_menu = null
-    _update_menu_coins()
-
 func _open_settings() -> void:
     Audio.play_sfx("click")
     settings_root.visible = true
@@ -444,6 +450,27 @@ func _close_settings() -> void:
     Audio.play_sfx("click")
     settings_root.visible = false
     $Content/SettingsButton.grab_focus()
+
+func _open_reset_dialog() -> void:
+    Audio.play_sfx("click")
+    reset_confirm.visible = true
+    $ResetConfirm/Card/Cancel.grab_focus()
+
+func _close_reset_dialog() -> void:
+    if not reset_confirm.visible:
+        return
+    Audio.play_sfx("click")
+    reset_confirm.visible = false
+    $Settings/ResetButton.grab_focus()
+
+func _on_reset_confirmed() -> void:
+    reset_confirm.visible = false
+    GameState.reset_progress()
+    Audio.play_sfx("powerup")
+    best_label.text = "Лучший результат: %d м" % GameState.best_height
+    _update_menu_coins()
+    _update_menu_skin()
+    $Settings/ResetButton.grab_focus()
 
 func _on_music_changed(value: float) -> void:
     Audio.set_music_volume(value)

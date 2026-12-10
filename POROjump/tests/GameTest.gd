@@ -389,6 +389,7 @@ func _run() -> void:
     GameState.total_coins = saved_bg_coins
     GameState.save_progress()
 
+<<<<<<< HEAD
     # Music shop: xmas purchase and switching back to classic.
     var saved_music := GameState.selected_music
     var saved_music_owned: Dictionary = GameState.owned_music.duplicate()
@@ -500,21 +501,20 @@ func _run() -> void:
     _check(game.snow_layer.get_child_count() > 10, "snow falls during gameplay")
 
     # Temporary cheat menu grants coins.
+=======
+    # Cheat menu is not reachable in the release build.
+>>>>>>> d5085e5db10cf0885953e99701432a60b62ff9f6
     var cheat_main := (preload("res://scenes/main/Main.tscn") as PackedScene).instantiate() as Main
     add_child(cheat_main)
     await _frames(2)
     var cheat_menu_main := cheat_main.get_node("UILayer/MainMenu") as MainMenu
-    var coins_before_cheat := GameState.total_coins
-    cheat_menu_main._toggle_cheat()
+    _check(not cheat_menu_main.has_node("Content/CheatButton"), "cheat button is hidden")
+    var f1 := InputEventKey.new()
+    f1.keycode = KEY_F1
+    f1.pressed = true
+    cheat_menu_main._unhandled_input(f1)
     await _frames(2)
-    var cheat_panel := cheat_main.get_node("UILayer/MainMenu/CheatMenu") as CheatMenu
-    _check(cheat_panel != null, "F1 cheat menu opens")
-    cheat_panel.get_node("Panel/Add1000").pressed.emit()
-    await _frames(2)
-    _check(GameState.total_coins == coins_before_cheat + 1000, "cheat menu grants coins")
-    cheat_panel.get_node("Panel/CloseButton").pressed.emit()
-    await _frames(2)
-    _check(cheat_menu_main.cheat_menu == null, "cheat menu closes")
+    _check(not cheat_menu_main.has_node("CheatMenu"), "F1 does not open the cheat menu")
     remove_child(cheat_main)
     cheat_main.free()
 
@@ -600,6 +600,37 @@ func _run() -> void:
     breakable.on_landed(null)
     await _frames(22)
     _check(not is_instance_valid(breakable) or breakable.is_queued_for_deletion(), "breakable platform disappears after landing")
+
+    # Progress reset wipes coins, record, upgrades and purchases.
+    var keep := {
+        "best": GameState.best_height,
+        "coins": GameState.total_coins,
+        "upgrades": GameState.upgrades.duplicate(),
+        "skins": GameState.owned_skins.duplicate(),
+        "skin": GameState.selected_skin,
+        "backgrounds": GameState.owned_backgrounds.duplicate(),
+        "background": GameState.selected_background,
+    }
+    GameState.total_coins = 777
+    GameState.best_height = 55
+    GameState.upgrades["boots"] = 4
+    GameState.owned_skins["pink"] = true
+    GameState.selected_skin = "pink"
+    GameState.owned_backgrounds["arena"] = true
+    GameState.selected_background = "arena"
+    GameState.reset_progress()
+    _check(GameState.total_coins == 0 and GameState.best_height == 0, "reset clears coins and record")
+    _check(GameState.upgrade_level("boots") == 0, "reset clears upgrades")
+    _check(not GameState.is_skin_owned("pink") and GameState.selected_skin == "default", "reset clears skins")
+    _check(not GameState.is_background_owned("arena") and GameState.selected_background == "default", "reset clears backgrounds")
+    GameState.best_height = keep.best
+    GameState.total_coins = keep.coins
+    GameState.upgrades = keep.upgrades
+    GameState.owned_skins = keep.skins
+    GameState.selected_skin = keep.skin
+    GameState.owned_backgrounds = keep.backgrounds
+    GameState.selected_background = keep.background
+    GameState.save_progress()
 
     for failure in failures:
         push_error("[GameTest] FAIL: " + failure)
