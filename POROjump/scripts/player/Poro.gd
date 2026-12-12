@@ -53,8 +53,9 @@ func _ready() -> void:
     var id := GameState.selected_skin
     if SKIN_TEXTURES.has(id):
         sprite.texture = SKIN_TEXTURES[id]
-    var scale_value: float = SKIN_SCALES.get(id, 0.5)
+    var scale_value: float = SKIN_SCALES.get(id, 0.5) * GameState.poro_feed_scale()
     sprite.scale = Vector2(scale_value, scale_value)
+    jump_multiplier = GameState.jump_multiplier()
 
 func _physics_process(delta: float) -> void:
     velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
