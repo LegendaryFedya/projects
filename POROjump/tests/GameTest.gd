@@ -440,7 +440,11 @@ func _run() -> void:
     GameState.duplicate_progress = saved_dups
     GameState.save_progress()
 
+<<<<<<< HEAD
     # Music selection and trail effects still work after the shop rework.
+=======
+    # Music shop: xmas purchase and switching back to classic.
+>>>>>>> c0c5012034e8d756eea956a9c03a3a39b91b2f91
     var saved_music := GameState.selected_music
     GameState.owned_music["xmas"] = true
     _check(GameState.select_music("xmas") and GameState.music_track("menu") == "random_xmas", "xmas music can be selected")
@@ -563,7 +567,11 @@ func _run() -> void:
     await _frames(2)
     _check(game.snow_layer.get_child_count() > 10, "snow falls during gameplay")
 
+<<<<<<< HEAD
     # Temporary cheat menu grants coins.
+=======
+    # Cheat menu is not reachable in the release build.
+>>>>>>> c0c5012034e8d756eea956a9c03a3a39b91b2f91
     var cheat_main := (preload("res://scenes/main/Main.tscn") as PackedScene).instantiate() as Main
     add_child(cheat_main)
     await _frames(2)

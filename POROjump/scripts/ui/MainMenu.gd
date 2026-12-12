@@ -22,6 +22,7 @@ const SPARK_ICON := preload("res://assets/ui/spark.svg")
 @onready var shop_scroll: ScrollContainer = $Shop/Scroll
 @onready var shop_content: VBoxContainer = $Shop/Scroll/Content
 @onready var snow: Node2D = $Snow
+<<<<<<< HEAD
 @onready var reset_root: ColorRect = $ResetConfirm
 
 var started: bool = false
@@ -32,6 +33,12 @@ var spin_icon: Label = null
 var reveal_layer: CanvasLayer = null
 var shop_upgrades_only: bool = false
 var home_screen: Home = null
+=======
+@onready var reset_confirm: ColorRect = $ResetConfirm
+
+var started: bool = false
+var snowflakes: Array[Dictionary] = []
+>>>>>>> c0c5012034e8d756eea956a9c03a3a39b91b2f91
 
 func _ready() -> void:
     var shift: float = ($Content.get_viewport_rect().size.x - 480.0) / 2.0
