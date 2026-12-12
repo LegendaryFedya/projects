@@ -141,50 +141,50 @@ func _run() -> void:
     _check(GameState.total_coins == coins_before_item + expected_cull_mult, "coin pays the cull multiplier")
     _check(game.coins_this_run == run_before_item + expected_cull_mult, "run counter shows multiplied coins too")
 
-    # Boots doubles jump height for 5 seconds at level 0.
+    # Magnet pulls coins while its effect lasts.
     game = _new_game()
     await _frames(2)
     _clear_layer(game.item_layer)
-    game._spawn_item(game.poro.global_position, Item.Type.BOOTS)
+    _clear_layer(game.coin_layer)
+    game._spawn_item(game.poro.global_position, Item.Type.MAGNET)
     await _frames(2)
-    var expected_boots: float = GameState.boots_seconds()
-    _check(is_equal_approx(game.poro.jump_multiplier, 1.5) and game.boots_time_left > expected_boots - 0.5 and game.boots_time_left <= expected_boots, "boots raise jump by 1.5 for the upgraded duration")
+    _check(game.magnet_time_left > 0.0, "magnet item activates a timer")
+    game.poro.set_physics_process(false)
+    game._spawn_coin(game.poro.global_position + Vector2(120.0, 0.0))
+    var magnet_coin := game.coin_layer.get_child(0) as Coin
+    for _i in range(25):
+        game._pull_coins(0.05)
+    _check(magnet_coin.global_position.distance_to(game.poro.global_position) < 60.0, "magnet pulls nearby coins in")
 
-    # Shop upgrades: costs, effects and purchase.
-    var saved_boots := GameState.upgrade_level("boots")
-    var saved_rocket := GameState.upgrade_level("rocketbelt")
-    var saved_cull := GameState.upgrade_level("cull")
-    var saved_coins := GameState.total_coins
-    GameState.upgrades["boots"] = 0
-    GameState.upgrades["rocketbelt"] = 0
-    _check(GameState.upgrade_cost("boots") == 50, "first upgrade costs 50")
-    GameState.upgrades["boots"] = 2
-    _check(GameState.upgrade_cost("boots") == 150, "each level adds 50 to the cost")
-    _check(GameState.boots_seconds() == 7.0, "each boots level adds 1 second")
+    # Upgrades: costs, effects and purchases.
+    var saved_levels: Dictionary = GameState.upgrades.duplicate()
+    var saved_upg_coins := GameState.total_coins
+    GameState.total_coins = 100000
+    GameState.upgrades["jump"] = 0
+    _check(GameState.upgrade_cost("jump") == 100, "jump upgrade costs 100 at level 0")
+    GameState.upgrades["jump"] = 2
+    _check(GameState.upgrade_cost("jump") == 300 and is_equal_approx(GameState.jump_multiplier(), 1.06), "jump upgrade scales cost and height")
+    GameState.upgrades["coin_spawn"] = 2
+    _check(is_equal_approx(GameState.coin_spawn_chance(), 0.31), "coin spawn upgrade raises chance")
+    GameState.upgrades["item_spawn"] = 2
+    _check(is_equal_approx(GameState.item_spawn_chance(), 0.04), "item spawn upgrade raises chance")
+    GameState.upgrades["coin_multiplier"] = 2
+    _check(is_equal_approx(GameState.passive_multiplier(), 1.2), "passive multiplier upgrade works")
     GameState.upgrades["rocketbelt"] = 10
-    _check(is_equal_approx(GameState.rocketbelt_height(), 1000.0), "rocketbelt starts at 500 and gains 50 per level")
+    _check(is_equal_approx(GameState.rocketbelt_height(), 2100.0), "rocketbelt is 600 + 150 per level")
+    GameState.upgrades["magnet"] = 10
+    _check(is_equal_approx(GameState.magnet_seconds(), 55.0), "magnet lasts 5 + 5 per level")
+    GameState.upgrades["krag_stomp"] = 1
+    _check(GameState.can_stomp_krag(), "krag stomp upgrade unlocks the kill")
+    GameState.upgrades["extra_life"] = 1
+    _check(GameState.has_extra_life(), "extra life upgrade can be bought")
+    _check(GameState.upgrade_cost("krag_stomp") == 1000 and GameState.upgrade_cost("extra_life") == 1500, "one-off upgrades cost 1000 and 1500")
     GameState.total_coins = 1000
-    GameState.upgrades["boots"] = 0
-    var bought := GameState.buy_upgrade("boots")
-    _check(bought and GameState.upgrade_level("boots") == 1 and GameState.total_coins == 950, "buying an upgrade spends coins")
-
-    GameState.upgrades["cull"] = 0
-    _check(is_equal_approx(GameState.cull_seconds(), 20.0) and GameState.cull_multiplier() == 2, "cull level 0 gives 20s and x2")
-    GameState.upgrades["cull"] = 2
-    _check(is_equal_approx(GameState.cull_seconds(), 30.0) and GameState.cull_multiplier() == 3, "cull level 2 gives 30s and x3")
-    GameState.upgrades["cull"] = 4
-    _check(is_equal_approx(GameState.cull_seconds(), 40.0) and GameState.cull_multiplier() == 4, "cull level 4 gives 40s and x4")
-    GameState.upgrades["cull"] = 10
-    _check(is_equal_approx(GameState.cull_seconds(), 70.0) and GameState.cull_multiplier() == 7, "cull level 10 gives 70s and x7")
-    GameState.total_coins = 1000
-    GameState.upgrades["cull"] = 0
-    var bought_cull := GameState.buy_upgrade("cull")
-    _check(bought_cull and GameState.upgrade_level("cull") == 1 and GameState.total_coins == 950, "buying cull upgrade spends coins")
-
-    GameState.upgrades["boots"] = saved_boots
-    GameState.upgrades["rocketbelt"] = saved_rocket
-    GameState.upgrades["cull"] = saved_cull
-    GameState.total_coins = saved_coins
+    GameState.upgrades["jump"] = 0
+    var bought_upg := GameState.buy_upgrade("jump")
+    _check(bought_upg and GameState.upgrade_level("jump") == 1 and GameState.total_coins == 900, "buying an upgrade spends coins")
+    GameState.upgrades = saved_levels
+    GameState.total_coins = saved_upg_coins
     GameState.save_progress()
 
     # Skins shop: prices, purchase and selection.
@@ -198,9 +198,8 @@ func _run() -> void:
         _check(GameState.skin_cost(new_skin) == 200 and GameState.skin_texture(new_skin) != null, "new skin %s costs 200 and loads" % new_skin)
     for new_skin in ["dedmoroz", "elka", "oleni", "sanki", "sneguracka"]:
         _check(is_equal_approx(Poro.SKIN_SCALES[new_skin], 0.65), "%s skin scale is 0.65" % new_skin)
-    _check(GameState.buy_skin("pink") and GameState.selected_skin == "pink" and GameState.total_coins == 650, "buying a skin spends coins and equips it")
     _check(GameState.skin_texture("pink") != null, "skin textures load")
-    _check(not GameState.buy_skin("pink"), "owned skins cannot be bought twice")
+    GameState.owned_skins["pink"] = true
     _check(GameState.select_skin("default") and GameState.selected_skin == "default", "owned skins can be re-equipped")
     _check(GameState.select_skin("pink"), "pink skin can be equipped")
     var skin_poro := (preload("res://scenes/player/Poro.tscn") as PackedScene).instantiate() as Poro
@@ -212,6 +211,45 @@ func _run() -> void:
     GameState.selected_skin = saved_skin
     GameState.total_coins = saved_skin_coins
     GameState.save_progress()
+
+    # Home feeding: buy food, eat it, Poro grows every 5 units.
+    var saved_food_coins := GameState.total_coins
+    var saved_inventory: Dictionary = GameState.food_inventory.duplicate()
+    var saved_fed := GameState.fed_units
+    GameState.total_coins = 1000
+    _check(GameState.food_cost("cookie") == 100 and GameState.food_cost("burger") == 300 and GameState.food_cost("cake") == 500, "food prices")
+    _check(GameState.food_units("cookie") == 1 and GameState.food_units("burger") == 3 and GameState.food_units("cake") == 5, "food units")
+    _check(GameState.buy_food("cake") and GameState.total_coins == 500 and GameState.food_inventory["cake"] == 1, "buying food adds to inventory")
+    _check(GameState.consume_food("cake") and GameState.fed_units == saved_fed + 5, "eating food adds units")
+    _check(GameState.poro_feed_scale() > 1.0, "five food units grow Poro")
+    GameState.total_coins = saved_food_coins
+    GameState.food_inventory = saved_inventory
+    GameState.fed_units = saved_fed
+    GameState.save_progress()
+
+    # Gacha reveal overlay appears and closes.
+    var reveal_menu := (preload("res://scenes/main/Main.tscn") as PackedScene).instantiate() as Main
+    add_child(reveal_menu)
+    await _frames(2)
+    var reveal_main := reveal_menu.get_node("UILayer/MainMenu") as MainMenu
+    reveal_main._show_reveal({"category": "skin", "name": "PoroSanta", "duplicate": false, "crystal": false})
+    await _frames(2)
+    _check(reveal_main.reveal_layer != null, "spin reveal overlay opens")
+    reveal_main._close_reveal()
+    _check(reveal_main.reveal_layer == null, "spin reveal overlay closes")
+    reveal_main._open_shop(true)
+    await _frames(2)
+    var upgrades_only_count := reveal_main.shop_content.get_child_count()
+    reveal_main._open_shop(false)
+    await _frames(2)
+    _check(upgrades_only_count < reveal_main.shop_content.get_child_count(), "upgrade menu hides shop and gacha sections")
+    reveal_main._open_home()
+    await _frames(2)
+    _check(reveal_main.home_screen != null and reveal_main.home_screen.get_node("Poro").texture != null, "home screen opens with Poro")
+    reveal_main._close_home()
+    _check(reveal_main.home_screen == null, "home screen closes")
+    remove_child(reveal_menu)
+    reveal_menu.free()
 
     # Play button starts the game.
     var menu_main := (preload("res://scenes/main/Main.tscn") as PackedScene).instantiate() as Main
@@ -263,7 +301,9 @@ func _run() -> void:
     _check(not is_instance_valid(stomp_enemy) or stomp_enemy.dying, "enemy plays death animation")
     _check(game.coins_this_run == run_before_stomp + 5, "killing Gromp awards 5 coins")
 
-    # Krag kills on any contact, stomping included.
+    # Krag kills on any contact, stomping included (without the stomp upgrade).
+    var saved_krag_basic := GameState.upgrade_level("krag_stomp")
+    GameState.upgrades["krag_stomp"] = 0
     game = _new_game()
     await _frames(2)
     _clear_layer(game.platform_layer)
@@ -299,6 +339,7 @@ func _run() -> void:
     _check(poro.dead and poro.velocity.y < 0.0, "death animation launches Poro up")
     _check(poro.collision_mask == 0, "Poro falls through platforms after death")
     _check(not over_emitted, "game over waits for the death animation")
+    GameState.upgrades["krag_stomp"] = saved_krag_basic
     await _frames(80)
     _check(over_emitted, "game over appears after the death animation")
 
@@ -373,52 +414,46 @@ func _run() -> void:
     _check(game.record_crossed, "crossing the record triggers confetti")
     GameState.best_height = saved_best_line
 
-    # Background shop.
-    var saved_bg := GameState.selected_background
-    var saved_bg_owned: Dictionary = GameState.owned_backgrounds.duplicate()
-    var saved_bg_coins := GameState.total_coins
+    # Cosmetics are obtained through the gacha and crystals, not direct coin purchases.
+    _check(GameState.background_texture("arena") != null and GameState.background_texture("ice") != null and GameState.background_texture("cozy") != null, "background textures load")
+    _check(GameState.music_cost("xmas") == 250 and GameState.effect_cost("fire") == 300, "cosmetic catalog keeps its prices")
+    var saved_gacha_coins := GameState.total_coins
+    var saved_crystals := GameState.crystals
+    var saved_spins := GameState.spin_count
+    var saved_dups := GameState.duplicate_progress
+    var saved_owned_skins: Dictionary = GameState.owned_skins.duplicate()
     GameState.total_coins = 1000
-    _check(GameState.background_cost("arena") == 200, "background costs 200")
-    _check(GameState.buy_background("arena") and GameState.selected_background == "arena" and GameState.total_coins == 800, "buying background spends coins")
-    _check(GameState.background_texture("arena") != null, "background texture loads")
-    _check(GameState.background_cost("xmas") == 150 and GameState.background_texture("xmas") != null, "xmas background costs 150 and loads")
-    _check(GameState.background_cost("ice") == 200 and GameState.background_texture("ice") != null, "ice background costs 200 and loads")
-    _check(GameState.background_cost("cozy") == 200 and GameState.background_texture("cozy") != null, "cozy background costs 200 and loads")
-    GameState.owned_backgrounds = saved_bg_owned
-    GameState.selected_background = saved_bg
-    GameState.total_coins = saved_bg_coins
+    _check(GameState.SPIN_COST == 200, "one spin costs 200")
+    var first_spin := GameState.spin()
+    _check(bool(first_spin.get("ok", false)) and GameState.total_coins == 800 and GameState.spin_count == saved_spins + 1, "spin spends coins and advances the counter")
+    GameState.spin_count = 9
+    var tenth_spin := GameState.spin()
+    _check(bool(tenth_spin.get("crystal", false)), "every 10th spin grants a crystal")
+    GameState.owned_skins["pink"] = false
+    GameState.crystals = 1
+    _check(GameState.buy_with_crystal("skin", "pink") and GameState.is_skin_owned("pink"), "crystal buys any cosmetic")
+    _check(not GameState.buy_with_crystal("skin", "pink"), "owned cosmetic cannot be bought twice with a crystal")
+    GameState.owned_skins = saved_owned_skins
+    GameState.total_coins = saved_gacha_coins
+    GameState.crystals = saved_crystals
+    GameState.spin_count = saved_spins
+    GameState.duplicate_progress = saved_dups
     GameState.save_progress()
 
-<<<<<<< HEAD
-    # Music shop: xmas purchase and switching back to classic.
+    # Music selection and trail effects still work after the shop rework.
     var saved_music := GameState.selected_music
-    var saved_music_owned: Dictionary = GameState.owned_music.duplicate()
-    var saved_music_coins := GameState.total_coins
-    GameState.total_coins = 1000
-    GameState.owned_music["xmas"] = false
-    GameState.selected_music = "classic"
-    _check(GameState.music_cost("xmas") == 250, "xmas music costs 250")
-    _check(GameState.buy_music("xmas") and GameState.selected_music == "xmas" and GameState.total_coins == 750, "buying xmas music spends coins")
-    _check(GameState.music_track("menu") == "random_xmas" and GameState.music_track("game") == "random_xmas", "xmas music plays in both contexts")
+    GameState.owned_music["xmas"] = true
+    _check(GameState.select_music("xmas") and GameState.music_track("menu") == "random_xmas", "xmas music can be selected")
     Audio.play_music("random_xmas")
     _check(Audio._current_track == "random_xmas" and Audio._music.stream != null, "xmas playlist actually starts playback")
     var full_track := load(Audio.MUSIC["xmas_0"]) as AudioStream
     _check(full_track != null and full_track.get_length() > 100.0, "xmas tracks are full length")
     _check(GameState.select_music("classic") and GameState.music_track("menu") == "menu", "classic music can be selected again")
-    GameState.owned_music = saved_music_owned
     GameState.selected_music = saved_music
-    GameState.total_coins = saved_music_coins
-    GameState.save_progress()
 
-    # Flight effects shop and trail spawning.
     var saved_effect := GameState.selected_effect
-    var saved_owned_effects: Dictionary = GameState.owned_effects.duplicate()
-    var saved_effect_coins := GameState.total_coins
-    GameState.total_coins = 1000
-    GameState.owned_effects["fire"] = false
-    GameState.selected_effect = "default"
-    _check(GameState.effect_cost("fire") == 300 and GameState.effect_cost("leaves") == 300, "flight effects cost 300")
-    _check(GameState.buy_effect("fire") and GameState.selected_effect == "fire" and GameState.total_coins == 700, "buying flight effect spends coins")
+    GameState.owned_effects["fire"] = true
+    _check(GameState.select_effect("fire") and GameState.selected_effect == "fire", "flight effect can be selected")
     _check(GameState.select_effect("default") and GameState.selected_effect == "default", "classic no-effect can be selected")
     GameState.selected_effect = "xmas"
     game = _new_game()
@@ -434,9 +469,7 @@ func _run() -> void:
     var sprite_node := game.poro.get_node("Visual/Sprite2D") as Sprite2D
     var bottom_y: float = game.poro.global_position.y + sprite_node.position.y + sprite_node.texture.get_height() * sprite_node.scale.y / 2.0
     _check(absf(fire_piece.position.y - bottom_y) < 12.0, "fire trail spawns at the sprite bottom")
-    GameState.owned_effects = saved_owned_effects
     GameState.selected_effect = saved_effect
-    GameState.total_coins = saved_effect_coins
     GameState.save_progress()
 
     # Snowmen are stompable and reward coins; side contact is lethal.
@@ -464,7 +497,7 @@ func _run() -> void:
             break
     _check(snow_bounced, "stomping a snowman bounces Poro")
     _check(game.coins_this_run == snow_run_before + 5, "killing a snowman awards 5 coins")
-    _check(snowman.dying or not is_instance_valid(snowman), "snowman dies on stomp")
+    _check(not is_instance_valid(snowman) or snowman.dying, "snowman dies on stomp")
     _check(game.world.get_child_count() > world_before_stomp, "gifts burst out of the snowman")
 
     game = _new_game()
@@ -481,6 +514,36 @@ func _run() -> void:
     poro.velocity = Vector2(0.0, 100.0)
     await _frames(3)
     _check(not game.game_ended, "snowman never kills on side contact")
+
+    # Extra life rescues Poro once per run.
+    var saved_life_upg := GameState.upgrade_level("extra_life")
+    var saved_krag_upg := GameState.upgrade_level("krag_stomp")
+    GameState.upgrades["extra_life"] = 1
+    game = _new_game()
+    await _frames(2)
+    game.poro.global_position.y = game.camera.position.y + 1000.0
+    await _frames(3)
+    _check(not game.game_ended and game.life_used and game.poro.invincible_time_left > 0.0, "extra life rescues from a fall")
+    GameState.upgrades["extra_life"] = saved_life_upg
+
+    # Upgraded Krag can be stomped instead of killing Poro.
+    GameState.upgrades["krag_stomp"] = 1
+    game = _new_game()
+    await _frames(2)
+    _clear_layer(game.platform_layer)
+    _clear_layer(game.enemy_layer)
+    var krag_target := ENEMY_SCENE.instantiate() as Enemy
+    game.enemy_layer.add_child(krag_target)
+    krag_target.enemy_type = Enemy.Type.KRAG
+    krag_target.hit_enemy.connect(game._on_enemy_hit)
+    krag_target.defeated.connect(game._on_enemy_defeated)
+    krag_target.setup(view_width / 2.0, 600.0, 0.0)
+    poro = game.poro
+    poro.global_position = Vector2(view_width / 2.0, 540.0)
+    poro.velocity = Vector2(0.0, 600.0)
+    await _frames(20)
+    _check(not game.game_ended and (not is_instance_valid(krag_target) or krag_target.dying), "upgraded Krag dies on head stomp")
+    GameState.upgrades["krag_stomp"] = saved_krag_upg
 
     # HUD shows only the shared coin counter.
     var hud_probe := (preload("res://scenes/ui/HUD.tscn") as PackedScene).instantiate() as HUD
@@ -501,20 +564,18 @@ func _run() -> void:
     _check(game.snow_layer.get_child_count() > 10, "snow falls during gameplay")
 
     # Temporary cheat menu grants coins.
-=======
-    # Cheat menu is not reachable in the release build.
->>>>>>> d5085e5db10cf0885953e99701432a60b62ff9f6
     var cheat_main := (preload("res://scenes/main/Main.tscn") as PackedScene).instantiate() as Main
     add_child(cheat_main)
     await _frames(2)
     var cheat_menu_main := cheat_main.get_node("UILayer/MainMenu") as MainMenu
-    _check(not cheat_menu_main.has_node("Content/CheatButton"), "cheat button is hidden")
-    var f1 := InputEventKey.new()
-    f1.keycode = KEY_F1
-    f1.pressed = true
-    cheat_menu_main._unhandled_input(f1)
+    var cheat_coins_before := GameState.total_coins
+    cheat_menu_main._toggle_cheat()
     await _frames(2)
-    _check(not cheat_menu_main.has_node("CheatMenu"), "F1 does not open the cheat menu")
+    _check(cheat_menu_main.cheat_menu != null, "F1 cheat menu opens")
+    cheat_menu_main.cheat_menu.get_node("Panel/Add1000").pressed.emit()
+    await _frames(2)
+    _check(GameState.total_coins == cheat_coins_before + 1000, "cheat menu grants coins")
+    cheat_menu_main._close_cheat()
     remove_child(cheat_main)
     cheat_main.free()
 
@@ -613,14 +674,14 @@ func _run() -> void:
     }
     GameState.total_coins = 777
     GameState.best_height = 55
-    GameState.upgrades["boots"] = 4
+    GameState.upgrades["jump"] = 4
     GameState.owned_skins["pink"] = true
     GameState.selected_skin = "pink"
     GameState.owned_backgrounds["arena"] = true
     GameState.selected_background = "arena"
     GameState.reset_progress()
     _check(GameState.total_coins == 0 and GameState.best_height == 0, "reset clears coins and record")
-    _check(GameState.upgrade_level("boots") == 0, "reset clears upgrades")
+    _check(GameState.upgrade_level("jump") == 0 and GameState.crystals == 0, "reset clears upgrades and crystals")
     _check(not GameState.is_skin_owned("pink") and GameState.selected_skin == "default", "reset clears skins")
     _check(not GameState.is_background_owned("arena") and GameState.selected_background == "default", "reset clears backgrounds")
     GameState.best_height = keep.best

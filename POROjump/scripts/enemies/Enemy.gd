@@ -38,7 +38,7 @@ func _ready() -> void:
         get_node("CollisionShape2D").shape = body_shape
     body_entered.connect(_on_body_entered)
     head_hitbox.body_entered.connect(_on_head_entered)
-    if enemy_type == Type.RAPTOR or enemy_type == Type.GROMP or enemy_type == Type.SNOWMAN:
+    if enemy_type == Type.RAPTOR or enemy_type == Type.GROMP or enemy_type == Type.SNOWMAN or (enemy_type == Type.KRAG and GameState.can_stomp_krag()):
         # A wider head sensor makes stomping these moving enemies much easier.
         var big_shape := CircleShape2D.new()
         big_shape.radius = 34.0
@@ -83,8 +83,8 @@ func _patrol(delta: float) -> void:
 func _on_body_entered(body: Node2D) -> void:
     if dying or not body.is_in_group("poro"):
         return
-    # Snowman never hurts Poro - it is only a coin piñata for head stomps.
-    if enemy_type == Type.SNOWMAN:
+    # Snowman (and upgraded Krag) never hurt Poro - only head stomps work.
+    if enemy_type == Type.SNOWMAN or (enemy_type == Type.KRAG and GameState.can_stomp_krag()):
         var snow_poro := body as Poro
         if snow_poro != null and snow_poro.velocity.y > 100.0 and snow_poro.global_position.y < global_position.y - 18.0:
             _stomp(snow_poro)

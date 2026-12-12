@@ -3,14 +3,14 @@ class_name Item
 
 ## Pickups that appear on platforms. Effects are applied by Game.gd.
 
-enum Type { ROCKETBELT, CULL, BOOTS }
+enum Type { ROCKETBELT, CULL, MAGNET }
 
 signal collected(item_type: int)
 
 const TEXTURES := {
     Type.ROCKETBELT: preload("res://iteams/Hextech_Rocketbelt_item_HD.webp"),
     Type.CULL: preload("res://iteams/Cull_item_HD.webp"),
-    Type.BOOTS: preload("res://iteams/Boots_of_Swiftness_item_HD.webp"),
+    Type.MAGNET: preload("res://assets/ui/magnet.svg"),
 }
 
 @export var item_type: Type = Type.ROCKETBELT
@@ -21,7 +21,7 @@ var phase: float = 0.0
 
 func _ready() -> void:
     sprite.texture = TEXTURES[item_type]
-    var scale_value := 0.45 if item_type == Type.ROCKETBELT else 0.35
+    var scale_value := 0.45 if item_type == Type.ROCKETBELT else (0.7 if item_type == Type.MAGNET else 0.35)
     sprite.scale = Vector2(scale_value, scale_value)
     phase = randf() * TAU
     body_entered.connect(_on_body_entered)

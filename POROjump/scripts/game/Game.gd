@@ -56,7 +56,8 @@ var game_ended: bool = false
 
 var coin_multiplier: int = 1
 var cull_time_left: float = 0.0
-var boots_time_left: float = 0.0
+var magnet_time_left: float = 0.0
+var life_used: bool = false
 
 var previous_best: int = 0
 var record_line_y: float = 0.0
@@ -129,22 +130,44 @@ func _physics_process(delta: float) -> void:
         var follow := 1.0 - exp(-8.0 * delta)
         camera.position.y = minf(camera.position.y, lerpf(camera.position.y, target_y, follow))
 
+    if magnet_time_left > 0.0:
+        _pull_coins(delta)
+
     _generate_ahead()
     _cleanup_below()
 
     if poro.global_position.y > camera.position.y + VIEW_H / 2.0 + 60.0:
-        _end_game()
+        _handle_fall()
+
+func _pull_coins(delta: float) -> void:
+    for child in coin_layer.get_children():
+        var coin := child as Coin
+        if coin == null:
+            continue
+        var to_poro := poro.global_position - coin.global_position
+        if to_poro.length() > 160.0:
+            continue
+        coin.global_position += to_poro.normalized() * 320.0 * delta
+
+func _handle_fall() -> void:
+    if GameState.has_extra_life() and not life_used:
+        life_used = true
+        poro.global_position.y = camera.position.y + VIEW_H / 2.0 - 220.0
+        poro.velocity = Vector2(poro.velocity.x, -400.0)
+        poro.set_invincible(3.0)
+        _play_landing_snow()
+        Audio.play_sfx("powerup")
+        return
+    _end_game()
 
 func _tick_buffs(delta: float) -> void:
     if cull_time_left > 0.0:
         cull_time_left = maxf(0.0, cull_time_left - delta)
         if cull_time_left == 0.0:
             coin_multiplier = 1
-    if boots_time_left > 0.0:
-        boots_time_left = maxf(0.0, boots_time_left - delta)
-        if boots_time_left == 0.0:
-            poro.jump_multiplier = 1.0
-    hud.update_buffs(cull_time_left, boots_time_left, poro.invincible_time_left)
+    if magnet_time_left > 0.0:
+        magnet_time_left = maxf(0.0, magnet_time_left - delta)
+    hud.update_buffs(cull_time_left, magnet_time_left, poro.invincible_time_left)
 
 func _setup_record_line() -> void:
     previous_best = GameState.best_height
@@ -229,12 +252,12 @@ func _spawn_row(y: float) -> void:
     platform.global_position = Vector2(x, y)
     platform_layer.add_child(platform)
 
-    if spawn_count > 2 and randf() < 0.03:
+    if spawn_count > 2 and randf() < GameState.item_spawn_chance():
         _spawn_item(Vector2(x, y - 34.0))
 
     _spawn_enemies(x, y, type)
 
-    if spawn_count > 1 and randf() < 0.25:
+    if spawn_count > 1 and randf() < GameState.coin_spawn_chance():
         var count := 1 if randf() < 0.85 else 2
         for _i in count:
             var cx := clampf(x + randf_range(-50.0, 50.0), 30.0, view_w - 30.0)
@@ -258,7 +281,7 @@ func _spawn_item(position: Vector2, forced_type: int = -1) -> void:
         elif roll < 2.0 / 3.0:
             item.item_type = Item.Type.CULL
         else:
-            item.item_type = Item.Type.BOOTS
+            item.item_type = Item.Type.MAGNET
     item.global_position = position
     item.collected.connect(_on_item_collected)
     item_layer.add_child(item)
@@ -353,13 +376,12 @@ func _on_item_collected(item_type: int) -> void:
         Item.Type.CULL:
             coin_multiplier = GameState.cull_multiplier()
             cull_time_left = GameState.cull_seconds()
-        Item.Type.BOOTS:
-            poro.jump_multiplier = 1.5
-            boots_time_left = GameState.boots_seconds()
-    hud.update_buffs(cull_time_left, boots_time_left)
+        Item.Type.MAGNET:
+            magnet_time_left = GameState.magnet_seconds()
+    hud.update_buffs(cull_time_left, magnet_time_left, poro.invincible_time_left)
 
 func _on_enemy_defeated(enemy_type: int, at: Vector2 = Vector2.ZERO) -> void:
-    if enemy_type == Enemy.Type.KRAG:
+    if enemy_type == Enemy.Type.KRAG and not GameState.can_stomp_krag():
         return
     Audio.play_sfx("coin")
     coins_this_run += 5
