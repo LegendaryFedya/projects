@@ -174,7 +174,7 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_button_pressed")
 theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
 text = "МАГАЗИН"
 
-[node name="UpgradeButton" type="Button" parent="Content"]
+[node name="SettingsButton" type="Button" parent="Content"]
 offset_left = 140.0
 offset_top = 758.0
 offset_right = 340.0
@@ -186,27 +186,13 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_button")
 theme_override_styles/hover = SubResource("StyleBoxFlat_button_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_button_pressed")
 theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
-text = "ПРОКАЧКА"
-
-[node name="SettingsButton" type="Button" parent="Content"]
-offset_left = 140.0
-offset_top = 826.0
-offset_right = 340.0
-offset_bottom = 886.0
-theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
-theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 22
-theme_override_styles/normal = SubResource("StyleBoxFlat_button")
-theme_override_styles/hover = SubResource("StyleBoxFlat_button_hover")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_button_pressed")
-theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
 text = "НАСТРОЙКИ"
 
 [node name="BestLabel" type="Label" parent="Content"]
 offset_left = 10.0
-offset_top = 900.0
+offset_top = 832.0
 offset_right = 470.0
-offset_bottom = 935.0
+offset_bottom = 867.0
 theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 21
 text = "Лучший результат: 0 м"
@@ -214,9 +200,9 @@ horizontal_alignment = 1
 
 [node name="TotalCoinsLabel" type="Label" parent="Content"]
 offset_left = 10.0
-offset_top = 940.0
+offset_top = 872.0
 offset_right = 470.0
-offset_bottom = 975.0
+offset_bottom = 907.0
 theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
 theme_override_font_sizes/font_size = 19
 text = "Всего монеток: 0"
@@ -224,9 +210,9 @@ horizontal_alignment = 1
 
 [node name="ExitButton" type="Button" parent="Content"]
 offset_left = 140.0
-offset_top = 985.0
+offset_top = 918.0
 offset_right = 340.0
-offset_bottom = 1057.0
+offset_bottom = 990.0
 theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 22
@@ -238,9 +224,9 @@ text = "ВЫЙТИ"
 
 [node name="HomeButton" type="Button" parent="Content"]
 offset_left = 140.0
-offset_top = 1065.0
+offset_top = 1000.0
 offset_right = 340.0
-offset_bottom = 1110.0
+offset_bottom = 1045.0
 theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 18
@@ -467,9 +453,9 @@ text = "ОТМЕНА"
 
 [node name="CheatButton" type="Button" parent="Content"]
 offset_left = 160.0
-offset_top = 1180.0
+offset_top = 1058.0
 offset_right = 320.0
-offset_bottom = 1224.0
+offset_bottom = 1102.0
 theme_override_colors/font_color = Color(1, 0.86, 0.55, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_button")

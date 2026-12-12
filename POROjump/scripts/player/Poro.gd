@@ -53,7 +53,7 @@ func _ready() -> void:
     var id := GameState.selected_skin
     if SKIN_TEXTURES.has(id):
         sprite.texture = SKIN_TEXTURES[id]
-    var scale_value: float = SKIN_SCALES.get(id, 0.5) * GameState.poro_feed_scale()
+    var scale_value: float = SKIN_SCALES.get(id, 0.5)
     sprite.scale = Vector2(scale_value, scale_value)
     jump_multiplier = GameState.jump_multiplier()
 

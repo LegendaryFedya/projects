@@ -58,7 +58,7 @@ const CRYSTAL_EVERY_DUPLICATES := 5
 const GACHA_WEIGHTS := {"skin": 4, "background": 3, "music": 2, "effect": 2}
 
 const FOOD := {
-    "cookie": {"name": "Поро печенье", "cost": 100, "units": 1},
+    "cookie": {"name": "Поро печенька", "cost": 100, "units": 1},
     "burger": {"name": "Бургер", "cost": 300, "units": 3},
     "cake": {"name": "Торт", "cost": 500, "units": 5},
 }

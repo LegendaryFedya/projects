@@ -27,10 +27,8 @@ const SPARK_ICON := preload("res://assets/ui/spark.svg")
 var started: bool = false
 var cheat_menu: CheatMenu = null
 var snowflakes: Array[Dictionary] = []
-var upgrades_section: Control = null
 var spin_icon: Label = null
 var reveal_layer: CanvasLayer = null
-var shop_upgrades_only: bool = false
 var home_screen: Home = null
 
 func _ready() -> void:
@@ -50,8 +48,7 @@ func _ready() -> void:
     _apply_seasonal_theme()
     _setup_snow()
     $Content/PlayButton.pressed.connect(_on_play_pressed)
-    $Content/ShopButton.pressed.connect(_open_shop.bind(false))
-    $Content/UpgradeButton.pressed.connect(_open_shop.bind(true))
+    $Content/ShopButton.pressed.connect(_open_shop)
     $Content/SettingsButton.pressed.connect(_open_settings)
     $Content/ExitButton.pressed.connect(_on_exit_pressed)
     $Content/HomeButton.pressed.connect(_open_home)
@@ -111,9 +108,8 @@ func _on_exit_pressed() -> void:
     Audio.play_sfx("click")
     get_tree().quit()
 
-func _open_shop(focus_upgrades: bool = false) -> void:
+func _open_shop() -> void:
     Audio.play_sfx("click")
-    shop_upgrades_only = focus_upgrades
     _rebuild_shop()
     shop_root.visible = true
     shop_scroll.scroll_vertical = 0
@@ -178,11 +174,6 @@ func _rebuild_shop() -> void:
     for child in shop_content.get_children():
         shop_content.remove_child(child)
         child.queue_free()
-    if shop_upgrades_only:
-        upgrades_section = _add_section("ПРОКАЧКА")
-        for id in GameState.UPGRADES.keys():
-            _add_upgrade_card(id)
-        return
     _add_section("КРУТКА")
     _add_spin_card()
     _add_section("МАГАЗИН ЗА КРИСТАЛЛ")
@@ -291,69 +282,6 @@ func _add_spin_card() -> void:
     row.add_child(_text_column("Волшебная крутка", info, "◆ Кристаллов: %d" % GameState.crystals))
     row.add_child(_action_button("КРУТКА: %d" % GameState.SPIN_COST,
         GameState.total_coins >= GameState.SPIN_COST, _on_spin))
-
-func _add_upgrade_card(id: String) -> void:
-    var row := _make_card()
-    var icon := Label.new()
-    icon.text = "+"
-    icon.add_theme_font_size_override("font_size", 26)
-    icon.add_theme_color_override("font_color", Color(0.62, 0.88, 1.0))
-    icon.custom_minimum_size = Vector2(56, 56)
-    icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    row.add_child(icon)
-    var level := GameState.upgrade_level(id)
-    var maximum := GameState.max_level(id)
-    var info := upgrade_info(id)
-    var level_text := "Ур. %d/%d" % [level, maximum]
-    if level < maximum:
-        level_text += " • %d монет" % GameState.upgrade_cost(id)
-    var info_box := VBoxContainer.new()
-    info_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    info_box.add_theme_constant_override("separation", 3)
-    info_box.add_child(_text_column(String(GameState.UPGRADES[id].name), info, level_text))
-    var bar := ProgressBar.new()
-    bar.min_value = 0.0
-    bar.max_value = maxf(1.0, float(maximum))
-    bar.value = float(level)
-    bar.show_percentage = false
-    bar.custom_minimum_size = Vector2(0.0, 8.0)
-    var fill := StyleBoxFlat.new()
-    fill.bg_color = Color(1.0, 0.85, 0.5)
-    fill.set_corner_radius_all(4)
-    var back := StyleBoxFlat.new()
-    back.bg_color = Color(0.02, 0.05, 0.10)
-    back.set_corner_radius_all(4)
-    bar.add_theme_stylebox_override("fill", fill)
-    bar.add_theme_stylebox_override("background", back)
-    info_box.add_child(bar)
-    row.add_child(info_box)
-    if level >= maximum:
-        row.add_child(_action_button("МАКС", false, Callable()))
-    else:
-        row.add_child(_action_button("УЛУЧШИТЬ", GameState.can_buy_upgrade(id), _on_upgrade.bind(id)))
-
-func upgrade_info(id: String) -> String:
-    match id:
-        "jump":
-            return "Прыжок: +%d%%" % int((GameState.jump_multiplier() - 1.0) * 100.0)
-        "coin_spawn":
-            return "Монеты: %d%% рядов" % int(GameState.coin_spawn_chance() * 100.0)
-        "krag_stomp":
-            return "Krag: " + ("можно убить" if GameState.can_stomp_krag() else "нельзя убить")
-        "item_spawn":
-            return "Предметы: %.1f%%" % (GameState.item_spawn_chance() * 100.0)
-        "coin_multiplier":
-            return "Все монеты: x%.1f" % GameState.passive_multiplier()
-        "extra_life":
-            return "Доп. жизнь: " + ("есть" if GameState.has_extra_life() else "нет")
-        "rocketbelt":
-            return "Высота: %d" % int(GameState.rocketbelt_height())
-        "magnet":
-            return "Магнит: %d с" % int(GameState.magnet_seconds())
-        "cull":
-            return "Cull: %d с, x%d" % [int(GameState.cull_seconds()), GameState.cull_multiplier()]
-    return ""
 
 func _cosmetic_texture(category: String, id: String) -> Texture2D:
     if category == "skin":
@@ -583,12 +511,6 @@ func _close_reveal() -> void:
     remove_child(reveal_layer)
     reveal_layer.queue_free()
     reveal_layer = null
-
-func _on_upgrade(id: String) -> void:
-    var ok := GameState.buy_upgrade(id)
-    Audio.play_sfx("powerup" if ok else "click")
-    _update_menu_coins()
-    _rebuild_shop.call_deferred()
 
 func _on_crystal(category: String, id: String) -> void:
     var ok := GameState.buy_with_crystal(category, id)

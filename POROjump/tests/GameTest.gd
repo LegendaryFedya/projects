@@ -217,6 +217,7 @@ func _run() -> void:
     var saved_inventory: Dictionary = GameState.food_inventory.duplicate()
     var saved_fed := GameState.fed_units
     GameState.total_coins = 1000
+    GameState.food_inventory["cake"] = 0
     _check(GameState.food_cost("cookie") == 100 and GameState.food_cost("burger") == 300 and GameState.food_cost("cake") == 500, "food prices")
     _check(GameState.food_units("cookie") == 1 and GameState.food_units("burger") == 3 and GameState.food_units("cake") == 5, "food units")
     _check(GameState.buy_food("cake") and GameState.total_coins == 500 and GameState.food_inventory["cake"] == 1, "buying food adds to inventory")
@@ -237,17 +238,28 @@ func _run() -> void:
     _check(reveal_main.reveal_layer != null, "spin reveal overlay opens")
     reveal_main._close_reveal()
     _check(reveal_main.reveal_layer == null, "spin reveal overlay closes")
-    reveal_main._open_shop(true)
+    _check(reveal_main.get_node("Content/UpgradeButton") == null, "upgrade button is gone from the main menu")
+    reveal_main._open_shop()
     await _frames(2)
-    var upgrades_only_count := reveal_main.shop_content.get_child_count()
-    reveal_main._open_shop(false)
-    await _frames(2)
-    _check(upgrades_only_count < reveal_main.shop_content.get_child_count(), "upgrade menu hides shop and gacha sections")
+    _check(reveal_main.spin_icon != null, "shop keeps the gacha spin")
+    _check(reveal_main.shop_content.get_child_count() > 2, "shop shows the gacha and cosmetic cards")
+    reveal_main._close_shop()
     reveal_main._open_home()
     await _frames(2)
     _check(reveal_main.home_screen != null and reveal_main.home_screen.get_node("Poro").texture != null, "home screen opens with Poro")
+    var home_bg := reveal_main.home_screen.get_node("Background") as TextureRect
+    _check(String(home_bg.texture.resource_path).ends_with("home_winter.svg") and home_bg.z_index < 0, "home uses the winter background behind everything")
+    var saved_home_food: Dictionary = GameState.food_inventory.duplicate()
+    var saved_home_fed := GameState.fed_units
+    var home_poro := reveal_main.home_screen.poro_sprite
+    var home_scale := home_poro.scale.x
+    GameState.food_inventory["cake"] = int(GameState.food_inventory.get("cake", 0)) + 1
+    _check(reveal_main.home_screen._feed("cake") and home_poro.scale.x > home_scale, "feeding in the home grows Poro")
     reveal_main._close_home()
     _check(reveal_main.home_screen == null, "home screen closes")
+    GameState.food_inventory = saved_home_food
+    GameState.fed_units = saved_home_fed
+    GameState.save_progress()
     remove_child(reveal_menu)
     reveal_menu.free()
 
